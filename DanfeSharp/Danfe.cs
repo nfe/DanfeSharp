@@ -21,6 +21,18 @@ namespace DanfeSharp
         internal List<BlocoEventoBase> Blocos { get; private set; }
 
         internal List<BlocoBase> _Blocos;
+
+        /// <summary>
+        /// Quadros de continuação ainda não desenhados (nfe/DanfeSharp#60): linhas de duplicatas
+        /// ou de formas de pagamento que não couberam na primeira folha.
+        /// </summary>
+        internal List<BlocoContinuacao> Continuacoes { get; private set; } = new List<BlocoContinuacao>();
+
+        /// <summary>
+        /// Verdadeiro quando os quadros da primeira folha não cabiam e o <see cref="LayoutPrimeiraFolha"/>
+        /// os encaixou (nfe/DanfeSharp#60).
+        /// </summary>
+        internal bool PrimeiraFolhaEncaixada { get; private set; }
         internal Estilo EstiloPadrao { get; private set; }
 
         internal List<DanfePagina> Paginas { get; private set; }
@@ -172,26 +184,39 @@ namespace DanfeSharp
             IdentificacaoEmitente.Logo = _LogoObject;
             DadosAdicionais.QrCode = CriarQrCode();
             var tabela = new TabelaProdutosServicos(ViewModel, EstiloPadrao);
+            Continuacoes = LayoutPrimeiraFolha.Ajustar(this, tabela.AlturaMinimaComLinha, out bool encaixou);
+            PrimeiraFolhaEncaixada = encaixou;
 
             int paginasSemEspacoConsecutivas = 0;
 
-            while (true)
+            // O DANFE termina quando a tabela de produtos está completa e não há
+            // quadro de continuação pendente (#60): com poucos produtos, a tabela
+            // termina antes das continuações, e as folhas seguintes desenham só
+            // elas. Cada folha a partir da segunda desenha ao menos uma linha de
+            // continuação, então o laço sempre termina. A primeira folha é
+            // sempre desenhada, com a tabela (vazia quando não há produtos).
+            bool tabelaTerminada = false;
+
+            do
             {
                 DanfePagina p = CriarPagina();
 
-                // Quando os blocos do topo (Emitente, Destinatário, Local de
-                // Entrega/Retirada, Fatura, Cálculo do Imposto, Forma de
-                // Pagamento, Transportador, Dados Adicionais) consomem toda a
-                // altura disponível — situação comum em paisagem com NF-e
-                // ricas — RetanguloCorpo fica com Height ≤ 0 e a tabela de
-                // produtos não tem onde renderizar. Antes, isso lançava
-                // InvalidOperationException; agora pulamos para a próxima
-                // página, onde apenas BlocoIdentificacaoEmitente é desenhado
-                // (único com VisivelSomentePrimeiraPagina = false) e sobra
-                // espaço para a tabela.
-                if (p.RetanguloCorpo.Size.Height <= 0)
+                if (tabelaTerminada) continue;
+
+                // Quando os quadros da folha não deixam altura nem para os
+                // cabeçalhos da tabela de produtos, a tabela não tem onde
+                // renderizar: pulamos para a próxima página. Com os cabeçalhos
+                // mas sem nenhuma linha, a tabela sai vazia e os produtos
+                // seguem na próxima folha, como antes do #60.
+                // Na primeira folha, o LayoutPrimeiraFolha já encaixou os
+                // quadros sem sobreposição (#60). Nas seguintes, só aparecem
+                // BlocoIdentificacaoEmitente (único com
+                // VisivelSomentePrimeiraPagina = false) e os quadros de
+                // continuação. Folha cheia de continuação não conta como folha
+                // sem espaço: cada folha desenha ao menos uma linha dela.
+                if (p.RetanguloCorpo.Size.Height < tabela.AlturaMinima)
                 {
-                    paginasSemEspacoConsecutivas++;
+                    if (Continuacoes.Count == 0) paginasSemEspacoConsecutivas++;
                     // Proteção contra loop infinito: se 2 páginas seguidas não
                     // têm espaço, algo está fundamentalmente errado com o
                     // layout — aborta com mensagem útil.
@@ -214,9 +239,9 @@ namespace DanfeSharp
                 p.Gfx.Stroke();
                 p.Gfx.Flush();
 
-                if (tabela.CompletamenteDesenhada)
-                    break;
+                tabelaTerminada = tabela.CompletamenteDesenhada;
             }
+            while (!tabelaTerminada || Continuacoes.Count > 0);
 
             PreencherNumeroFolhas();
             _FoiGerado = true;

@@ -153,6 +153,20 @@ namespace DanfeSharp.Blocos
 
 
         public RectangleF RetanguloTabela => BoundingBox.CutTop(CabecalhoBloco.Height);
+
+        /// <summary>
+        /// Menor altura em que a tabela pode ser desenhada: cabeçalho do quadro e cabeçalho das
+        /// colunas. Abaixo disso, a tabela lançava "Height is invalid" ou invadia o rodapé
+        /// (nfe/DanfeSharp#60).
+        /// </summary>
+        public float AlturaMinima => CabecalhoBloco.Height + Tabela.AlturaCabecalho;
+
+        /// <summary>
+        /// <see cref="AlturaMinima"/> mais uma linha de produto de duas linhas de texto (o leiaute da
+        /// Reforma Tributária usa ao menos duas: CST/CFOP e quantidade/unidade). É a altura que o
+        /// encaixe da primeira folha libera para os produtos começarem nela.
+        /// </summary>
+        public float AlturaMinimaComLinha => AlturaMinima + 2 * Tabela.AlturaLinhaSimples;
         public Boolean CompletamenteDesenhada => Tabela.LinhaAtual == ViewModel.Produtos.Count;
         public override bool PossuiContono => false;
     }

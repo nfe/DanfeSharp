@@ -7,6 +7,23 @@ Define como o `nfe/DanfeSharp` indica visualmente que a DANFE corresponde a uma 
 **Base normativa:** [MOC 7.0 — Anexo II §3.10.1 (Marca d'Água)](https://www.confaz.fazenda.gov.br/legislacao/arquivo-manuais/moc7-anexo-ii-manual-especificacoes-tecnicas-danfe-codigo-barras.pdf) autoriza literalmente: *"O formulário poderá conter marca d'água desde que não prejudique a legibilidade dos dados impressos."* NÃO obriga marca para nota cancelada nem especifica texto/posição/opacidade. Texto e estilo (fonte 48pt regular, cinza RGB 0.35, centralizado) são **convenção universal de mercado** (TOTVS, SAP, SmartGo, eMissor) alinhada ao padrão de "SEM VALOR FISCAL — AMBIENTE DE HOMOLOGAÇÃO" já implementado no DanfeSharp.
 
 ## Requirements
+### Requirement: Watermark area on fitted and continuation pages (nfe/DanfeSharp#60)
+
+Na folha que não passou pelo encaixe da primeira folha (nfe/DanfeSharp#60), a marca d'água SHALL continuar centralizada no `RetanguloCorpo`, como antes; quando ele não tem altura, SHALL usar a folha inteira (sem exceção). Na primeira folha encaixada e nas folhas com quadros de continuação, a marca SHALL ser centralizada na área abaixo dos quadros fixos, ou na folha inteira quando essa área tem menos de 30 mm.
+
+#### Scenario: DANFE que cabe, cancelado
+
+- **GIVEN** uma NF-e cujos quadros cabem na primeira folha, com `IsCancelled = true`
+- **WHEN** a DANFE é renderizada
+- **THEN** a marca "DOCUMENTO CANCELADO" fica no `RetanguloCorpo` de cada folha, como antes
+
+#### Scenario: DANFE com continuação
+
+- **GIVEN** uma NF-e com 120 duplicatas e 100 formas de pagamento, em homologação
+- **WHEN** a DANFE é renderizada
+- **THEN** na primeira folha encaixada, a marca "SEM VALOR FISCAL" fica na área abaixo dos quadros fixos quando ela tem ao menos 30 mm, ou na folha inteira quando tem menos
+- **AND** nas folhas com quadros de continuação, a marca fica na área abaixo do quadro do emitente, até o fim da folha
+
 ### Requirement: Detect cancelled invoice via `IsCancelled` flag
 
 O `DanfeSharp.Modelo.DanfeViewModel` SHALL expor propriedade pública `IsCancelled` (`bool`, default `false`). Quando setada como `true`, a DANFE renderiza marca d'água "DOCUMENTO CANCELADO" em todas as páginas. Quando `false` (default), nenhuma marca de cancelamento é desenhada.

@@ -61,6 +61,16 @@ A DANFE de NF-e modelo 55 SHALL renderizar um bloco com cabeçalho "Forma de Pag
 - **WHEN** a DANFE é renderizada
 - **THEN** o bloco "Forma de Pagamento" exibe 3 linhas, uma para cada `DetalheViewModel`, na ordem do XML
 
+### Requirement: Fit on the first page without overlapping (nfe/DanfeSharp#60)
+
+Quando os quadros da primeira folha não cabem (muitas duplicatas ou formas de pagamento), o renderer SHALL encaixá-los sem sobreposição e sem lançar exceção (`LayoutPrimeiraFolha`), nesta ordem: (1) quadro de duplicatas no leiaute compacto (6 por linha no retrato, 7 na paisagem), só se ficar mais baixo que o padrão; (2) últimas linhas de duplicatas para quadros "(continuação)" no topo das folhas seguintes; (3) idem para as formas de pagamento. Quando os quadros cabem, a saída SHALL ser a mesma da versão anterior. O quadro "Forma de Pagamento" (ou parte dele) pode, portanto, aparecer na folha 2 ou seguintes, antes da tabela de produtos. Quadros fixos que não cabem nem sem duplicatas e pagamentos ficam fora deste requisito (nfe/DanfeSharp#63).
+
+#### Scenario: Muitas formas de pagamento
+
+- **GIVEN** uma NF-e com 100 itens em `DetalhePagamento`
+- **WHEN** a DANFE é renderizada
+- **THEN** cada forma de pagamento aparece uma vez, na ordem, as que não couberam na primeira folha em quadros "Forma de Pagamento (continuação)" nas folhas seguintes, e nenhum quadro se sobrepõe a outro
+
 ### Requirement: Cell formatting for FORMA PAGAMENTO column
 
 A célula da coluna "FORMA PAGAMENTO" SHALL conter o conteúdo de `DetalheViewModel.Descricao` quando preenchido; caso contrário, a descrição derivada do `[DescriptionAttribute]` do enum `FormaPagamento` (ex.: `fpDinheiro → "Dinheiro"`, `fpCartaoCredito → "Cartão de Crédito"`, `fpOutros → "Outros"`).

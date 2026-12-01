@@ -20,16 +20,25 @@ namespace DanfeSharp
         public RectangleF RetanguloCreditos { get; private set; }
         public RectangleF Retangulo { get; private set; }
 
+        /// <summary>
+        /// Área das marcas d'água "SEM VALOR FISCAL" e "DOCUMENTO CANCELADO" (nfe/DanfeSharp#60).
+        /// Na folha que não passou pelo encaixe, é a área da tabela de produtos, como antes; só quando
+        /// ela não tem altura (antes lançava exceção) a marca vai para a folha inteira. Na primeira
+        /// folha encaixada e nas folhas com continuação, é a área abaixo dos quadros fixos, ou a folha
+        /// inteira quando essa área é baixa demais para o texto.
+        /// </summary>
+        public RectangleF RetanguloAviso { get; private set; }
+
+        /// <summary>Altura mínima da área da marca d'água (as duas linhas do aviso de homologação).</summary>
+        private const float AlturaMinimaAviso = 30F;
+
         public DanfePagina(Danfe danfe)
         {
             Danfe = danfe ?? throw new ArgumentNullException(nameof(danfe));
             PdfPage = new Page(Danfe.PdfDocument);
             Danfe.PdfDocument.Pages.Add(PdfPage);
 
-            if (Danfe.ViewModel.Orientacao == Orientacao.Retrato)
-                Retangulo = new RectangleF(0, 0, Constantes.A4Largura, Constantes.A4Altura);
-            else
-                Retangulo = new RectangleF(0, 0, Constantes.A4Altura, Constantes.A4Largura);
+            Retangulo = CalcularRetangulo(Danfe.ViewModel.Orientacao);
 
             // IMPORTANTE: o tamanho da página precisa ser definido ANTES de instanciar o
             // PrimitiveComposer. O pdfclown captura a altura da página (usada no flip do eixo Y
@@ -44,6 +53,102 @@ namespace DanfeSharp
 
             RetanguloDesenhavel = Retangulo.InflatedRetangle(Danfe.ViewModel.Margem);
             RetanguloCreditos = new RectangleF(RetanguloDesenhavel.X, RetanguloDesenhavel.Bottom + Danfe.EstiloPadrao.PaddingSuperior, RetanguloDesenhavel.Width, Retangulo.Height - RetanguloDesenhavel.Height - Danfe.EstiloPadrao.PaddingSuperior);
+        }
+
+        private static RectangleF CalcularRetangulo(Orientacao orientacao)
+        {
+            return orientacao == Orientacao.Retrato
+                ? new RectangleF(0, 0, Constantes.A4Largura, Constantes.A4Altura)
+                : new RectangleF(0, 0, Constantes.A4Altura, Constantes.A4Largura);
+        }
+
+        /// <summary>
+        /// Altura que sobra para a tabela de produtos na primeira folha, calculada sem desenhar
+        /// nada, com a mesma conta de <see cref="DesenharCanhoto"/> e <see cref="DesenharBlocos"/>.
+        /// Negativa quando os quadros da primeira folha não cabem: os quadros do topo invadem os do
+        /// rodapé (nfe/DanfeSharp#60).
+        /// </summary>
+        internal static float CalcularAlturaCorpoPrimeiraPagina(Danfe danfe)
+        {
+            var desenhavel = CalcularRetangulo(danfe.ViewModel.Orientacao).InflatedRetangle(danfe.ViewModel.Margem);
+            desenhavel = RetirarCanhotos(danfe, desenhavel);
+
+            float altura = desenhavel.Height;
+
+            foreach (var bloco in danfe._Blocos)
+            {
+                bloco.Width = desenhavel.Width;
+                altura -= bloco.Height;
+            }
+
+            return altura;
+        }
+
+        /// <summary>
+        /// Retângulo desenhável depois do espaço dos canhotos: no topo no retrato e à esquerda,
+        /// girados, na paisagem. Também ajusta a largura do canhoto. Conta única de
+        /// <see cref="DesenharCanhoto"/> e <see cref="CalcularAlturaCorpoPrimeiraPagina"/>.
+        /// </summary>
+        private static RectangleF RetirarCanhotos(Danfe danfe, RectangleF desenhavel)
+        {
+            int canhotos = danfe.ViewModel.QuantidadeCanhotos;
+            if (canhotos == 0) return desenhavel;
+
+            var canhoto = danfe.Canhoto;
+
+            if (danfe.ViewModel.Orientacao == Orientacao.Retrato)
+            {
+                canhoto.Width = desenhavel.Width;
+                return desenhavel.CutTop(canhoto.Height * canhotos);
+            }
+
+            canhoto.Width = desenhavel.Height;
+            return desenhavel.CutLeft(canhoto.Height * canhotos);
+        }
+
+        /// <summary>
+        /// Desenha, a partir da segunda folha, os quadros de continuação pendentes
+        /// (nfe/DanfeSharp#60), logo abaixo dos quadros fixos. Um quadro que não cabe inteiro
+        /// é dividido: as linhas que cabem saem nesta folha, e o resto segue para a próxima.
+        /// </summary>
+        private void DesenharContinuacoes()
+        {
+            var pendentes = Danfe.Continuacoes;
+            bool desenhouNestaFolha = false;
+
+            while (pendentes.Count > 0)
+            {
+                var bloco = pendentes[0];
+                bloco.Width = RetanguloDesenhavel.Width;
+
+                if (bloco.Height <= RetanguloDesenhavel.Height)
+                {
+                    DesenharNoTopo(bloco);
+                    pendentes.RemoveAt(0);
+                    desenhouNestaFolha = true;
+                    continue;
+                }
+
+                // Numa folha sem continuação desenhada, ao menos uma linha sai: a geração sempre avança.
+                var parte = bloco.Dividir(RetanguloDesenhavel.Height, aoMenosUmaLinha: !desenhouNestaFolha);
+                if (parte != null)
+                {
+                    parte.Width = RetanguloDesenhavel.Width;
+                    DesenharNoTopo(parte);
+                }
+
+                // Folha cheia: a tabela de produtos não divide a folha com uma continuação pendente.
+                if (RetanguloDesenhavel.Height > 0)
+                    RetanguloDesenhavel = RetanguloDesenhavel.CutTop(RetanguloDesenhavel.Height);
+                return;
+            }
+        }
+
+        private void DesenharNoTopo(BlocoBase bloco)
+        {
+            bloco.SetPosition(RetanguloDesenhavel.Location);
+            RetanguloDesenhavel = RetanguloDesenhavel.CutTop(bloco.Height);
+            bloco.Draw(Gfx);
         }
 
         public void DesenharCreditos(string creditos)
@@ -68,7 +173,7 @@ namespace DanfeSharp
                     canhoto.Y += canhoto.Height;
                 }
 
-                RetanguloDesenhavel = RetanguloDesenhavel.CutTop(canhoto.Height * Danfe.ViewModel.QuantidadeCanhotos);
+                RetanguloDesenhavel = RetirarCanhotos(Danfe, RetanguloDesenhavel);
             }
             else
             {
@@ -83,7 +188,7 @@ namespace DanfeSharp
                 }              
 
                 Gfx.PrimitiveComposer.End();
-                RetanguloDesenhavel = RetanguloDesenhavel.CutLeft(canhoto.Height * Danfe.ViewModel.QuantidadeCanhotos);
+                RetanguloDesenhavel = RetirarCanhotos(Danfe, RetanguloDesenhavel);
 
             }
         }
@@ -100,7 +205,7 @@ namespace DanfeSharp
 
         public void DesenharAvisoHomologacao()
         {
-            TextStack ts = new TextStack(RetanguloCorpo) { AlinhamentoVertical = AlinhamentoVertical.Centro, AlinhamentoHorizontal = AlinhamentoHorizontal.Centro, LineHeightScale = 0.9F }
+            TextStack ts = new TextStack(RetanguloAviso) { AlinhamentoVertical = AlinhamentoVertical.Centro, AlinhamentoHorizontal = AlinhamentoHorizontal.Centro, LineHeightScale = 0.9F }
                         .AddLine("SEM VALOR FISCAL", Danfe.EstiloPadrao.CriarFonteRegular(48))
                         .AddLine("AMBIENTE DE HOMOLOGAÇÃO", Danfe.EstiloPadrao.CriarFonteRegular(30));
 
@@ -122,7 +227,7 @@ namespace DanfeSharp
         /// </summary>
         public void DesenharAvisoCancelamento()
         {
-            TextStack ts = new TextStack(RetanguloCorpo) { AlinhamentoVertical = AlinhamentoVertical.Centro, AlinhamentoHorizontal = AlinhamentoHorizontal.Centro, LineHeightScale = 0.9F }
+            TextStack ts = new TextStack(RetanguloAviso) { AlinhamentoVertical = AlinhamentoVertical.Centro, AlinhamentoHorizontal = AlinhamentoHorizontal.Centro, LineHeightScale = 0.9F }
                         .AddLine("DOCUMENTO CANCELADO", Danfe.EstiloPadrao.CriarFonteRegular(48));
 
             Gfx.PrimitiveComposer.BeginLocalState();
@@ -161,7 +266,18 @@ namespace DanfeSharp
                 }
             }
 
+            var abaixoDosQuadros = RetanguloDesenhavel;
+            bool comContinuacao = !isPrimeirapagina && Danfe.Continuacoes.Count > 0;
+            if (!isPrimeirapagina) DesenharContinuacoes();
+
             RetanguloCorpo = RetanguloDesenhavel;
+
+            var folhaInteira = Retangulo.InflatedRetangle(Danfe.ViewModel.Margem);
+            bool encaixada = comContinuacao || (isPrimeirapagina && Danfe.PrimeiraFolhaEncaixada);
+            if (encaixada)
+                RetanguloAviso = abaixoDosQuadros.Height >= AlturaMinimaAviso ? abaixoDosQuadros : folhaInteira;
+            else
+                RetanguloAviso = RetanguloCorpo.Height > 0 ? RetanguloCorpo : folhaInteira;
             Gfx.Flush();
         }
     }
