@@ -33,7 +33,7 @@ namespace DanfeSharp
         public static List<BlocoContinuacao> Ajustar(Danfe danfe, float alturaMinimaTabelaComLinha)
         {
             var continuacoes = new List<BlocoContinuacao>();
-            if (Sobra(danfe) >= 0) return continuacoes;
+            if (DanfePagina.CalcularAlturaCorpoPrimeiraPagina(danfe) >= 0) return continuacoes;
 
             int indiceDuplicatas = danfe._Blocos.FindIndex(b => b is BlocoDuplicataFatura);
             if (indiceDuplicatas >= 0)
@@ -43,7 +43,7 @@ namespace DanfeSharp
 
                 // Com poucas duplicatas, o compacto (3 linhas de texto) é mais alto que o padrão (2).
                 if (compacto.Height < padrao.Height) danfe._Blocos[indiceDuplicatas] = compacto;
-                if (Sobra(danfe) >= 0) return continuacoes;
+                if (DanfePagina.CalcularAlturaCorpoPrimeiraPagina(danfe) >= 0) return continuacoes;
             }
 
             MoverParaContinuacao<BlocoDuplicataFatura>(danfe, alturaMinimaTabelaComLinha, continuacoes);
@@ -51,14 +51,12 @@ namespace DanfeSharp
             return continuacoes;
         }
 
-        private static float Sobra(Danfe danfe) => DanfePagina.CalcularAlturaCorpoPrimeiraPagina(danfe);
-
         private static void MoverParaContinuacao<T>(Danfe danfe, float alvo, List<BlocoContinuacao> continuacoes) where T : BlocoBase
         {
             int indice = danfe._Blocos.FindIndex(b => b is T);
             if (indice < 0) return;
 
-            float faltante = alvo - Sobra(danfe);
+            float faltante = alvo - DanfePagina.CalcularAlturaCorpoPrimeiraPagina(danfe);
             if (faltante <= 0) return;
 
             var continuacao = BlocoContinuacao.TirarDoFim(danfe._Blocos[indice], faltante, out bool origemVazia);

@@ -22,6 +22,7 @@ namespace DanfeSharp.Test
         private const string Completo = "v4_DanfeCompleto.xml";
         private const string ComLocalEntrega = "v4_ComLocalEntrega.xml";
         private const string RevendaMais = "v4_RevendaMaisDemo.xml";
+        private const string Minimo = "v4_DanfeMinimo.xml"; // 1 produto
         private const int ManterDoXml = -1;
 
         private static DanfeViewModel Modelo(string fixture, int duplicatas, int formasPagamento,
@@ -192,6 +193,11 @@ namespace DanfeSharp.Test
                 Assert.AreEqual(0, danfe.Continuacoes.Count);
                 Assert.IsFalse(danfe._Blocos.OfType<BlocoDuplicataFatura>().Any(b => b.Compacto));
                 StringAssert.Contains(folhas[1].ToUpperInvariant(), "FATURA / DUPLICATA");
+
+                // Limite físico (nfe/DanfeSharp#63): mesmo sem duplicatas e pagamento, a folha 1 não
+                // tem altura para os cabeçalhos da tabela. Os produtos começam na folha 2.
+                Assert.IsFalse(folhas[0].ToUpperInvariant().Contains("DADOS DOS PRODUTOS"));
+                StringAssert.Contains(folhas[1].ToUpperInvariant(), "DADOS DOS PRODUTOS");
             }
         }
 
@@ -221,11 +227,47 @@ namespace DanfeSharp.Test
                 Assert.AreEqual(120, Contar<Duplicata>(danfe._Blocos) + Contar<Duplicata>(continuacoes));
                 Assert.AreEqual(100, Contar<PagamentoDetalhe>(danfe._Blocos) + Contar<PagamentoDetalhe>(continuacoes));
 
-                var pagamento = continuacoes.Last();
-                if (!danfe._Blocos.OfType<BlocoFormaPagamento>().Any())
-                    Assert.AreEqual("Forma de Pagamento", pagamento.Titulo);
-                else
-                    Assert.AreEqual("Forma de Pagamento" + BlocoContinuacao.SufixoContinuacao, pagamento.Titulo);
+                Assert.IsFalse(danfe._Blocos.OfType<BlocoDuplicataFatura>().Any(), "as duplicatas saem inteiras da folha 1");
+                Assert.AreEqual("Fatura / Duplicata", continuacoes[0].Titulo);
+                Assert.AreEqual("Forma de Pagamento" + BlocoContinuacao.SufixoContinuacao, continuacoes[1].Titulo);
+
+                // A parte que fica para a folha seguinte ganha o sufixo.
+                continuacoes[0].Dividir(continuacoes[0].MainVerticalStack.Drawables[0].Height + continuacoes[0].MainVerticalStack.Drawables[1].Height, aoMenosUmaLinha: false);
+                Assert.AreEqual("Fatura / Duplicata" + BlocoContinuacao.SufixoContinuacao, continuacoes[0].Titulo);
+            }
+        }
+
+        [DataTestMethod]
+        [DataRow(Completo, 120, 100, Orientacao.Retrato, false)]
+        [DataRow(Completo, 120, 10, Orientacao.Retrato, true)]
+        public void Produtos_comecam_na_primeira_folha_quando_linhas_mudam_de_folha(string fixture, int duplicatas, int formasPagamento, Orientacao orientacao, bool rtc)
+        {
+            using (var danfe = new Danfe(Modelo(fixture, duplicatas, formasPagamento, orientacao, rtc)))
+            {
+                var folhas = GerarETextoPorFolha(danfe);
+
+                StringAssert.Contains(folhas[0].ToUpperInvariant(), "DADOS DOS PRODUTOS");
+                StringAssert.Contains(folhas[0], "PROD-1");
+            }
+        }
+
+        [DataTestMethod]
+        [DataRow(10, true, false)]
+        [DataRow(10, false, true)]
+        [DataRow(45, true, false)]
+        [DataRow(45, false, true)]
+        public void Marca_dagua_em_danfe_que_cabe_fica_na_area_da_tabela(int duplicatas, bool homologacao, bool cancelada)
+        {
+            var modelo = Modelo(duplicatas, formasPagamento: 3);
+            modelo.TipoAmbiente = homologacao ? 2 : 1;
+            modelo.IsCancelled = cancelada;
+
+            using (var danfe = new Danfe(modelo))
+            {
+                GerarETextoPorFolha(danfe);
+
+                Assert.IsFalse(danfe.PrimeiraFolhaEncaixada);
+                Assert.IsTrue(danfe.Paginas.All(p => p.RetanguloAviso == p.RetanguloCorpo), "a marca fica na área da tabela, como antes");
             }
         }
 
@@ -272,19 +314,41 @@ namespace DanfeSharp.Test
         /// na ordem, e nenhuma folha fica com quadros sobrepostos.
         /// </summary>
         [DataTestMethod]
-        [DataRow(120, 100, Orientacao.Retrato, false)]
-        [DataRow(120, 100, Orientacao.Paisagem, false)]
-        [DataRow(0, 100, Orientacao.Paisagem, true)]
-        [DataRow(120, 10, Orientacao.Retrato, true)]
-        public void Pdf_traz_todas_as_linhas_uma_vez_e_na_ordem(int duplicatas, int formasPagamento, Orientacao orientacao, bool rtc)
+        [DataRow(Completo, 120, 100, Orientacao.Retrato, false)]
+        [DataRow(Completo, 120, 100, Orientacao.Paisagem, false)]
+        [DataRow(Completo, 0, 100, Orientacao.Paisagem, true)]
+        [DataRow(Completo, 120, 10, Orientacao.Retrato, true)]
+        [DataRow(Minimo, 120, 100, Orientacao.Retrato, false)]
+        [DataRow(Minimo, 120, 100, Orientacao.Paisagem, false)]
+        [DataRow(Minimo, 120, 100, Orientacao.Retrato, true)]
+        [DataRow(Minimo, 120, 100, Orientacao.Paisagem, true)]
+        [DataRow(Minimo, 96, 3, Orientacao.Retrato, false)]
+        [DataRow(Minimo, 0, 100, Orientacao.Retrato, false)]
+        public void Pdf_traz_todas_as_linhas_uma_vez_e_na_ordem(string fixture, int duplicatas, int formasPagamento, Orientacao orientacao, bool rtc)
         {
-            using (var danfe = new Danfe(Modelo(duplicatas, formasPagamento, orientacao, rtc)))
+            using (var danfe = new Danfe(Modelo(fixture, duplicatas, formasPagamento, orientacao, rtc)))
             {
                 var folhas = GerarETextoPorFolha(danfe);
 
                 CollectionAssert.AreEqual(Enumerable.Range(1, duplicatas).Select(i => $"DUP{i:000}").ToList(), Ocorrencias(folhas, "DUP"));
                 CollectionAssert.AreEqual(Enumerable.Range(1, formasPagamento).Select(i => $"PAG{i:000}").ToList(), Ocorrencias(folhas, "PAG"));
                 Assert.IsTrue(danfe.Paginas.All(p => p.RetanguloCorpo.Height >= 0), "quadros sobrepostos em alguma folha");
+                Assert.AreEqual(0, danfe.Continuacoes.Count, "continuação não desenhada");
+            }
+        }
+
+        [TestMethod]
+        public void Sem_produtos_gera_a_primeira_folha_com_a_tabela_vazia()
+        {
+            var modelo = Modelo(Minimo, 3, 1);
+            modelo.Produtos = new List<ProdutoViewModel>();
+
+            using (var danfe = new Danfe(modelo))
+            {
+                var folhas = GerarETextoPorFolha(danfe);
+
+                Assert.AreEqual(1, folhas.Count);
+                StringAssert.Contains(folhas[0].ToUpperInvariant(), "DADOS DOS PRODUTOS");
             }
         }
 

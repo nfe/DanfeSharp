@@ -21,9 +21,11 @@ namespace DanfeSharp
         public RectangleF Retangulo { get; private set; }
 
         /// <summary>
-        /// Área das marcas d'água "SEM VALOR FISCAL" e "DOCUMENTO CANCELADO": abaixo dos quadros fixos
-        /// da folha (continuações e tabela). Quando essa área é baixa demais para o texto, usa a folha
-        /// inteira, para a marca nunca ficar espremida nem lançar exceção (nfe/DanfeSharp#60).
+        /// Área das marcas d'água "SEM VALOR FISCAL" e "DOCUMENTO CANCELADO" (nfe/DanfeSharp#60).
+        /// Na folha que não passou pelo encaixe, é a área da tabela de produtos, como antes; só quando
+        /// ela não tem altura (antes lançava exceção) a marca vai para a folha inteira. Na primeira
+        /// folha encaixada e nas folhas com continuação, é a área abaixo dos quadros fixos, ou a folha
+        /// inteira quando essa área é baixa demais para o texto.
         /// </summary>
         public RectangleF RetanguloAviso { get; private set; }
 
@@ -265,12 +267,17 @@ namespace DanfeSharp
             }
 
             var abaixoDosQuadros = RetanguloDesenhavel;
+            bool comContinuacao = !isPrimeirapagina && Danfe.Continuacoes.Count > 0;
             if (!isPrimeirapagina) DesenharContinuacoes();
 
             RetanguloCorpo = RetanguloDesenhavel;
-            RetanguloAviso = abaixoDosQuadros.Height >= AlturaMinimaAviso
-                ? abaixoDosQuadros
-                : Retangulo.InflatedRetangle(Danfe.ViewModel.Margem);
+
+            var folhaInteira = Retangulo.InflatedRetangle(Danfe.ViewModel.Margem);
+            bool encaixada = comContinuacao || (isPrimeirapagina && Danfe.PrimeiraFolhaEncaixada);
+            if (encaixada)
+                RetanguloAviso = abaixoDosQuadros.Height >= AlturaMinimaAviso ? abaixoDosQuadros : folhaInteira;
+            else
+                RetanguloAviso = RetanguloCorpo.Height > 0 ? RetanguloCorpo : folhaInteira;
             Gfx.Flush();
         }
     }

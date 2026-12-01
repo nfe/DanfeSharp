@@ -27,6 +27,12 @@ namespace DanfeSharp
         /// ou de formas de pagamento que não couberam na primeira folha.
         /// </summary>
         internal List<BlocoContinuacao> Continuacoes { get; private set; } = new List<BlocoContinuacao>();
+
+        /// <summary>
+        /// Verdadeiro quando os quadros da primeira folha não cabiam e o <see cref="LayoutPrimeiraFolha"/>
+        /// os encaixou (nfe/DanfeSharp#60).
+        /// </summary>
+        internal bool PrimeiraFolhaEncaixada { get; private set; }
         internal Estilo EstiloPadrao { get; private set; }
 
         internal List<DanfePagina> Paginas { get; private set; }
@@ -178,13 +184,24 @@ namespace DanfeSharp
             IdentificacaoEmitente.Logo = _LogoObject;
             DadosAdicionais.QrCode = CriarQrCode();
             var tabela = new TabelaProdutosServicos(ViewModel, EstiloPadrao);
+            PrimeiraFolhaEncaixada = DanfePagina.CalcularAlturaCorpoPrimeiraPagina(this) < 0;
             Continuacoes = LayoutPrimeiraFolha.Ajustar(this, tabela.AlturaMinimaComLinha);
 
             int paginasSemEspacoConsecutivas = 0;
 
-            while (true)
+            // O DANFE termina quando a tabela de produtos está completa e não há
+            // quadro de continuação pendente (#60): com poucos produtos, a tabela
+            // termina antes das continuações, e as folhas seguintes desenham só
+            // elas. Cada folha a partir da segunda desenha ao menos uma linha de
+            // continuação, então o laço sempre termina. A primeira folha é
+            // sempre desenhada, com a tabela (vazia quando não há produtos).
+            bool tabelaTerminada = false;
+
+            do
             {
                 DanfePagina p = CriarPagina();
+
+                if (tabelaTerminada) continue;
 
                 // Quando os quadros da folha não deixam altura nem para os
                 // cabeçalhos da tabela de produtos, a tabela não tem onde
@@ -222,9 +239,9 @@ namespace DanfeSharp
                 p.Gfx.Stroke();
                 p.Gfx.Flush();
 
-                if (tabela.CompletamenteDesenhada)
-                    break;
+                tabelaTerminada = tabela.CompletamenteDesenhada;
             }
+            while (!tabelaTerminada || Continuacoes.Count > 0);
 
             PreencherNumeroFolhas();
             _FoiGerado = true;
