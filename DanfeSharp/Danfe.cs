@@ -177,8 +177,8 @@ namespace DanfeSharp
 
             IdentificacaoEmitente.Logo = _LogoObject;
             DadosAdicionais.QrCode = CriarQrCode();
-            Continuacoes = LayoutPrimeiraFolha.Ajustar(this);
             var tabela = new TabelaProdutosServicos(ViewModel, EstiloPadrao);
+            Continuacoes = LayoutPrimeiraFolha.Ajustar(this, tabela.AlturaMinimaComLinha);
 
             int paginasSemEspacoConsecutivas = 0;
 
@@ -186,15 +186,17 @@ namespace DanfeSharp
             {
                 DanfePagina p = CriarPagina();
 
-                // Quando os quadros da folha deixam menos altura que o mínimo da
-                // tabela de produtos (cabeçalhos e uma linha), a tabela não tem
-                // onde renderizar: pulamos para a próxima página.
+                // Quando os quadros da folha não deixam altura nem para os
+                // cabeçalhos da tabela de produtos, a tabela não tem onde
+                // renderizar: pulamos para a próxima página. Com os cabeçalhos
+                // mas sem nenhuma linha, a tabela sai vazia e os produtos
+                // seguem na próxima folha, como antes do #60.
                 // Na primeira folha, o LayoutPrimeiraFolha já encaixou os
                 // quadros sem sobreposição (#60). Nas seguintes, só aparecem
                 // BlocoIdentificacaoEmitente (único com
                 // VisivelSomentePrimeiraPagina = false) e os quadros de
-                // continuação; folha cheia de continuação não conta como
-                // folha sem espaço.
+                // continuação. Folha cheia de continuação não conta como folha
+                // sem espaço: cada folha desenha ao menos uma linha dela.
                 if (p.RetanguloCorpo.Size.Height < tabela.AlturaMinima)
                 {
                     if (Continuacoes.Count == 0) paginasSemEspacoConsecutivas++;

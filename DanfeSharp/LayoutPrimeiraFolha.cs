@@ -9,72 +9,63 @@ namespace DanfeSharp
     /// <remarks>
     /// <para>Os quadros do topo (emitente, destinatário, duplicatas, formas de pagamento etc.)
     /// e os presos ao rodapé (cálculo do imposto, transportador, dados adicionais) dividem a
-    /// altura da primeira folha. Quando não cabem, os do topo invadem os do rodapé. Os passos,
-    /// em ordem, até caber:</para>
+    /// altura da primeira folha. Quando cabem, nada muda. Quando não cabem, os passos, em ordem:</para>
     /// <list type="number">
-    /// <item>quadro de duplicatas no leiaute compacto (6 por linha no retrato, 7 na paisagem);</item>
-    /// <item>últimas linhas de duplicatas para a folha seguinte, num quadro de continuação;</item>
-    /// <item>últimas linhas de formas de pagamento para a folha seguinte, idem.</item>
+    /// <item>quadro de duplicatas no leiaute compacto (6 por linha no retrato, 7 na paisagem),
+    /// só se ele ficar mais baixo que o padrão;</item>
+    /// <item>últimas linhas de duplicatas para quadros de continuação nas folhas seguintes;</item>
+    /// <item>idem para as formas de pagamento.</item>
     /// </list>
-    /// <para>Nunca lança exceção: o DANFE da emissão não pode deixar de ser gerado. Se nada disso
-    /// bastar (nenhum caso real conhecido), os quadros ficam como antes desta correção.</para>
+    /// <para>Quando linhas mudam de folha, o encaixe libera também a altura mínima da tabela de
+    /// produtos (cabeçalhos e uma linha), para os produtos começarem na primeira folha.</para>
+    /// <para>Nunca lança exceção: o DANFE da emissão não pode deixar de ser gerado. Se os quadros
+    /// fixos não cabem nem sem duplicatas e pagamentos (por exemplo, local de entrega e de
+    /// retirada em paisagem com o leiaute da Reforma Tributária), a primeira folha sai com eles
+    /// sobrepostos, como antes desta correção: nfe/DanfeSharp#63.</para>
     /// </remarks>
     internal static class LayoutPrimeiraFolha
     {
-        public const string SufixoContinuacao = " (continuação)";
-
         /// <summary>
         /// Ajusta os quadros da primeira folha e devolve os quadros de continuação, em ordem.
         /// </summary>
-        public static List<BlocoContinuacao> Ajustar(Danfe danfe)
+        /// <param name="danfe">DANFE ainda não gerado.</param>
+        /// <param name="alturaMinimaTabelaComLinha">Altura da tabela de produtos com cabeçalhos e uma linha.</param>
+        public static List<BlocoContinuacao> Ajustar(Danfe danfe, float alturaMinimaTabelaComLinha)
         {
             var continuacoes = new List<BlocoContinuacao>();
-            if (Cabe(danfe)) return continuacoes;
+            if (Sobra(danfe) >= 0) return continuacoes;
 
             int indiceDuplicatas = danfe._Blocos.FindIndex(b => b is BlocoDuplicataFatura);
             if (indiceDuplicatas >= 0)
             {
-                danfe._Blocos[indiceDuplicatas] = new BlocoDuplicataFatura(danfe.ViewModel, danfe.EstiloPadrao, compacto: true);
-                if (Cabe(danfe)) return continuacoes;
+                var padrao = danfe._Blocos[indiceDuplicatas];
+                var compacto = new BlocoDuplicataFatura(danfe.ViewModel, danfe.EstiloPadrao, compacto: true) { Width = padrao.Width };
+
+                // Com poucas duplicatas, o compacto (3 linhas de texto) é mais alto que o padrão (2).
+                if (compacto.Height < padrao.Height) danfe._Blocos[indiceDuplicatas] = compacto;
+                if (Sobra(danfe) >= 0) return continuacoes;
             }
 
-            MoverLinhasExcedentes<BlocoDuplicataFatura>(danfe, continuacoes);
-            if (Cabe(danfe)) return continuacoes;
-
-            MoverLinhasExcedentes<BlocoFormaPagamento>(danfe, continuacoes);
+            MoverParaContinuacao<BlocoDuplicataFatura>(danfe, alturaMinimaTabelaComLinha, continuacoes);
+            MoverParaContinuacao<BlocoFormaPagamento>(danfe, alturaMinimaTabelaComLinha, continuacoes);
             return continuacoes;
         }
 
-        private static bool Cabe(Danfe danfe) => DanfePagina.CalcularAlturaCorpoPrimeiraPagina(danfe) >= 0;
+        private static float Sobra(Danfe danfe) => DanfePagina.CalcularAlturaCorpoPrimeiraPagina(danfe);
 
-        /// <summary>
-        /// Tira linhas do fim do quadro até a primeira folha caber (ou o quadro ficar sem linhas)
-        /// e as põe num quadro de continuação. Sem nenhuma linha, o quadro sai da primeira folha.
-        /// </summary>
-        private static void MoverLinhasExcedentes<T>(Danfe danfe, List<BlocoContinuacao> continuacoes) where T : BlocoBase
+        private static void MoverParaContinuacao<T>(Danfe danfe, float alvo, List<BlocoContinuacao> continuacoes) where T : BlocoBase
         {
             int indice = danfe._Blocos.FindIndex(b => b is T);
             if (indice < 0) return;
 
-            var bloco = danfe._Blocos[indice];
-            var linhas = bloco.MainVerticalStack.Drawables; // [0] é o cabeçalho do quadro
-            var movidas = new List<DrawableBase>();
+            float faltante = alvo - Sobra(danfe);
+            if (faltante <= 0) return;
 
-            while (linhas.Count > 1 && !Cabe(danfe))
-            {
-                movidas.Insert(0, linhas[linhas.Count - 1]);
-                linhas.RemoveAt(linhas.Count - 1);
-            }
+            var continuacao = BlocoContinuacao.TirarDoFim(danfe._Blocos[indice], faltante, out bool origemVazia);
+            if (continuacao == null) return;
 
-            if (movidas.Count == 0) return;
-
-            string titulo = bloco.Cabecalho;
-            if (linhas.Count == 1)
-                danfe._Blocos.RemoveAt(indice);
-            else
-                titulo += SufixoContinuacao;
-
-            continuacoes.Add(new BlocoContinuacao(danfe.ViewModel, danfe.EstiloPadrao, titulo, movidas));
+            if (origemVazia) danfe._Blocos.RemoveAt(indice);
+            continuacoes.Add(continuacao);
         }
     }
 }
