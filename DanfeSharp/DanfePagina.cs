@@ -26,10 +26,7 @@ namespace DanfeSharp
             PdfPage = new Page(Danfe.PdfDocument);
             Danfe.PdfDocument.Pages.Add(PdfPage);
 
-            if (Danfe.ViewModel.Orientacao == Orientacao.Retrato)
-                Retangulo = new RectangleF(0, 0, Constantes.A4Largura, Constantes.A4Altura);
-            else
-                Retangulo = new RectangleF(0, 0, Constantes.A4Altura, Constantes.A4Largura);
+            Retangulo = CalcularRetangulo(Danfe.ViewModel.Orientacao);
 
             // IMPORTANTE: o tamanho da página precisa ser definido ANTES de instanciar o
             // PrimitiveComposer. O pdfclown captura a altura da página (usada no flip do eixo Y
@@ -44,6 +41,101 @@ namespace DanfeSharp
 
             RetanguloDesenhavel = Retangulo.InflatedRetangle(Danfe.ViewModel.Margem);
             RetanguloCreditos = new RectangleF(RetanguloDesenhavel.X, RetanguloDesenhavel.Bottom + Danfe.EstiloPadrao.PaddingSuperior, RetanguloDesenhavel.Width, Retangulo.Height - RetanguloDesenhavel.Height - Danfe.EstiloPadrao.PaddingSuperior);
+        }
+
+        private static RectangleF CalcularRetangulo(Orientacao orientacao)
+        {
+            return orientacao == Orientacao.Retrato
+                ? new RectangleF(0, 0, Constantes.A4Largura, Constantes.A4Altura)
+                : new RectangleF(0, 0, Constantes.A4Altura, Constantes.A4Largura);
+        }
+
+        /// <summary>
+        /// Altura que sobra para a tabela de produtos na primeira folha, calculada sem desenhar
+        /// nada, com a mesma conta de <see cref="DesenharCanhoto"/> e <see cref="DesenharBlocos"/>.
+        /// Negativa quando os quadros da primeira folha não cabem: os quadros do topo invadem os do
+        /// rodapé (nfe/DanfeSharp#60).
+        /// </summary>
+        internal static float CalcularAlturaCorpoPrimeiraPagina(Danfe danfe)
+        {
+            var desenhavel = CalcularRetangulo(danfe.ViewModel.Orientacao).InflatedRetangle(danfe.ViewModel.Margem);
+            int canhotos = danfe.ViewModel.QuantidadeCanhotos;
+
+            if (canhotos > 0)
+            {
+                var canhoto = danfe.Canhoto;
+
+                if (danfe.ViewModel.Orientacao == Orientacao.Retrato)
+                {
+                    canhoto.Width = desenhavel.Width;
+                    desenhavel = desenhavel.CutTop(canhoto.Height * canhotos);
+                }
+                else
+                {
+                    canhoto.Width = desenhavel.Height;
+                    desenhavel = desenhavel.CutLeft(canhoto.Height * canhotos);
+                }
+            }
+
+            float altura = desenhavel.Height;
+
+            foreach (var bloco in danfe._Blocos)
+            {
+                bloco.Width = desenhavel.Width;
+                altura -= bloco.Height;
+            }
+
+            return altura;
+        }
+
+        /// <summary>
+        /// Desenha, a partir da segunda folha, os quadros de continuação pendentes
+        /// (nfe/DanfeSharp#60), logo abaixo dos quadros fixos. Um quadro que não cabe inteiro
+        /// é dividido: as linhas que cabem saem nesta folha, e o resto segue para a próxima.
+        /// </summary>
+        private void DesenharContinuacoes()
+        {
+            var pendentes = Danfe.Continuacoes;
+
+            while (pendentes.Count > 0)
+            {
+                var bloco = pendentes[0];
+                bloco.Width = RetanguloDesenhavel.Width;
+
+                if (bloco.Height <= RetanguloDesenhavel.Height)
+                {
+                    DesenharNoTopo(bloco);
+                    pendentes.RemoveAt(0);
+                    continue;
+                }
+
+                var linhas = bloco.MainVerticalStack.Drawables; // [0] é o cabeçalho do quadro
+                float disponivel = RetanguloDesenhavel.Height - linhas[0].Height;
+                int quantidade = 0;
+                float altura = 0;
+
+                while (quantidade + 1 < linhas.Count && altura + linhas[quantidade + 1].Height <= disponivel)
+                {
+                    altura += linhas[quantidade + 1].Height;
+                    quantidade++;
+                }
+
+                if (quantidade == 0) return; // nenhuma linha cabe nesta folha: segue na próxima
+
+                var parte = new BlocoContinuacao(Danfe.ViewModel, Danfe.EstiloPadrao, bloco.Titulo, linhas.GetRange(1, quantidade));
+                parte.Width = RetanguloDesenhavel.Width;
+                DesenharNoTopo(parte);
+
+                pendentes[0] = new BlocoContinuacao(Danfe.ViewModel, Danfe.EstiloPadrao, bloco.TituloContinuacao, linhas.GetRange(1 + quantidade, linhas.Count - 1 - quantidade));
+                return; // folha cheia
+            }
+        }
+
+        private void DesenharNoTopo(BlocoBase bloco)
+        {
+            bloco.SetPosition(RetanguloDesenhavel.Location);
+            RetanguloDesenhavel = RetanguloDesenhavel.CutTop(bloco.Height);
+            bloco.Draw(Gfx);
         }
 
         public void DesenharCreditos(string creditos)
@@ -160,6 +252,8 @@ namespace DanfeSharp
                     RetanguloNumeroFolhas = rf;
                 }
             }
+
+            if (!isPrimeirapagina) DesenharContinuacoes();
 
             RetanguloCorpo = RetanguloDesenhavel;
             Gfx.Flush();

@@ -153,6 +153,12 @@ namespace DanfeSharp.Blocos
 
 
         public RectangleF RetanguloTabela => BoundingBox.CutTop(CabecalhoBloco.Height);
+
+        /// <summary>
+        /// Menor altura em que a tabela cabe: cabeçalho do quadro, cabeçalho das colunas e uma
+        /// linha. Abaixo disso, a tabela lançava "Height is invalid" (nfe/DanfeSharp#60).
+        /// </summary>
+        public float AlturaMinima => CabecalhoBloco.Height + Tabela.AlturaCabecalho + Tabela.AlturaLinhaSimples;
         public Boolean CompletamenteDesenhada => Tabela.LinhaAtual == ViewModel.Produtos.Count;
         public override bool PossuiContono => false;
     }

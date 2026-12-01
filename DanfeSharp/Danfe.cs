@@ -21,6 +21,12 @@ namespace DanfeSharp
         internal List<BlocoEventoBase> Blocos { get; private set; }
 
         internal List<BlocoBase> _Blocos;
+
+        /// <summary>
+        /// Quadros de continuação ainda não desenhados (nfe/DanfeSharp#60): linhas de duplicatas
+        /// ou de formas de pagamento que não couberam na primeira folha.
+        /// </summary>
+        internal List<BlocoContinuacao> Continuacoes { get; private set; } = new List<BlocoContinuacao>();
         internal Estilo EstiloPadrao { get; private set; }
 
         internal List<DanfePagina> Paginas { get; private set; }
@@ -171,6 +177,7 @@ namespace DanfeSharp
 
             IdentificacaoEmitente.Logo = _LogoObject;
             DadosAdicionais.QrCode = CriarQrCode();
+            Continuacoes = LayoutPrimeiraFolha.Ajustar(this);
             var tabela = new TabelaProdutosServicos(ViewModel, EstiloPadrao);
 
             int paginasSemEspacoConsecutivas = 0;
@@ -179,19 +186,18 @@ namespace DanfeSharp
             {
                 DanfePagina p = CriarPagina();
 
-                // Quando os blocos do topo (Emitente, Destinatário, Local de
-                // Entrega/Retirada, Fatura, Cálculo do Imposto, Forma de
-                // Pagamento, Transportador, Dados Adicionais) consomem toda a
-                // altura disponível — situação comum em paisagem com NF-e
-                // ricas — RetanguloCorpo fica com Height ≤ 0 e a tabela de
-                // produtos não tem onde renderizar. Antes, isso lançava
-                // InvalidOperationException; agora pulamos para a próxima
-                // página, onde apenas BlocoIdentificacaoEmitente é desenhado
-                // (único com VisivelSomentePrimeiraPagina = false) e sobra
-                // espaço para a tabela.
-                if (p.RetanguloCorpo.Size.Height <= 0)
+                // Quando os quadros da folha deixam menos altura que o mínimo da
+                // tabela de produtos (cabeçalhos e uma linha), a tabela não tem
+                // onde renderizar: pulamos para a próxima página.
+                // Na primeira folha, o LayoutPrimeiraFolha já encaixou os
+                // quadros sem sobreposição (#60). Nas seguintes, só aparecem
+                // BlocoIdentificacaoEmitente (único com
+                // VisivelSomentePrimeiraPagina = false) e os quadros de
+                // continuação; folha cheia de continuação não conta como
+                // folha sem espaço.
+                if (p.RetanguloCorpo.Size.Height < tabela.AlturaMinima)
                 {
-                    paginasSemEspacoConsecutivas++;
+                    if (Continuacoes.Count == 0) paginasSemEspacoConsecutivas++;
                     // Proteção contra loop infinito: se 2 páginas seguidas não
                     // têm espaço, algo está fundamentalmente errado com o
                     // layout — aborta com mensagem útil.

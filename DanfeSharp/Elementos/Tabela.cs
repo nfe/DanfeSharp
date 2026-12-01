@@ -113,10 +113,15 @@ namespace DanfeSharp
             return true;
         }
 
+        /// <summary>Altura da linha de cabeçalho das colunas.</summary>
+        public float AlturaCabecalho => Colunas.Max(c => c.Cabecalho.Length) * FonteCabecalho.AlturaLinha + 2F;
+
+        /// <summary>Altura de uma linha de uma só linha de texto.</summary>
+        public float AlturaLinhaSimples => FonteCorpo.AlturaLinha + PaddingSuperior + PaddingInferior;
+
         public void DesenharCabecalho(Gfx gfx)
         {
-            var ml = Colunas.Max(c => c.Cabecalho.Length);
-            float ac = ml * FonteCabecalho.AlturaLinha + 2F;
+            float ac = AlturaCabecalho;
 
             float x = X;
             _DY = Y;
