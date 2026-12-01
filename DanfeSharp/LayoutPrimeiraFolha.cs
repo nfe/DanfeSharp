@@ -30,10 +30,12 @@ namespace DanfeSharp
         /// </summary>
         /// <param name="danfe">DANFE ainda não gerado.</param>
         /// <param name="alturaMinimaTabelaComLinha">Altura da tabela de produtos com cabeçalhos e uma linha.</param>
-        public static List<BlocoContinuacao> Ajustar(Danfe danfe, float alturaMinimaTabelaComLinha)
+        /// <param name="encaixou">Verdadeiro quando os quadros não cabiam e o encaixe agiu.</param>
+        public static List<BlocoContinuacao> Ajustar(Danfe danfe, float alturaMinimaTabelaComLinha, out bool encaixou)
         {
             var continuacoes = new List<BlocoContinuacao>();
-            if (DanfePagina.CalcularAlturaCorpoPrimeiraPagina(danfe) >= 0) return continuacoes;
+            encaixou = DanfePagina.CalcularAlturaCorpoPrimeiraPagina(danfe) < 0;
+            if (!encaixou) return continuacoes;
 
             int indiceDuplicatas = danfe._Blocos.FindIndex(b => b is BlocoDuplicataFatura);
             if (indiceDuplicatas >= 0)

@@ -17,6 +17,13 @@ Na folha que não passou pelo encaixe da primeira folha (nfe/DanfeSharp#60), a m
 - **WHEN** a DANFE é renderizada
 - **THEN** a marca "DOCUMENTO CANCELADO" fica no `RetanguloCorpo` de cada folha, como antes
 
+#### Scenario: DANFE com continuação
+
+- **GIVEN** uma NF-e com 120 duplicatas e 100 formas de pagamento, em homologação
+- **WHEN** a DANFE é renderizada
+- **THEN** na primeira folha encaixada, a marca "SEM VALOR FISCAL" fica na área abaixo dos quadros fixos quando ela tem ao menos 30 mm, ou na folha inteira quando tem menos
+- **AND** nas folhas com quadros de continuação, a marca fica na área abaixo do quadro do emitente, até o fim da folha
+
 ### Requirement: Detect cancelled invoice via `IsCancelled` flag
 
 O `DanfeSharp.Modelo.DanfeViewModel` SHALL expor propriedade pública `IsCancelled` (`bool`, default `false`). Quando setada como `true`, a DANFE renderiza marca d'água "DOCUMENTO CANCELADO" em todas as páginas. Quando `false` (default), nenhuma marca de cancelamento é desenhada.

@@ -95,7 +95,7 @@ namespace DanfeSharp.Test
         {
             using (var danfe = new Danfe(Modelo(duplicatas: 10, formasPagamento: 3)))
             {
-                var continuacoes = LayoutPrimeiraFolha.Ajustar(danfe, 0);
+                var continuacoes = LayoutPrimeiraFolha.Ajustar(danfe, 0, out _);
 
                 Assert.AreEqual(0, continuacoes.Count);
                 Assert.IsFalse(danfe._Blocos.OfType<BlocoDuplicataFatura>().Single().Compacto);
@@ -148,7 +148,7 @@ namespace DanfeSharp.Test
             {
                 Assert.IsTrue(DanfePagina.CalcularAlturaCorpoPrimeiraPagina(danfe) < 0, "o cenário precisa estourar no leiaute padrão");
 
-                var continuacoes = LayoutPrimeiraFolha.Ajustar(danfe, 0);
+                var continuacoes = LayoutPrimeiraFolha.Ajustar(danfe, 0, out _);
                 var duplicatas = danfe._Blocos.OfType<BlocoDuplicataFatura>().Single();
 
                 Assert.IsTrue(duplicatas.Compacto);
@@ -206,7 +206,7 @@ namespace DanfeSharp.Test
         {
             using (var danfe = new Danfe(Modelo(ComLocalEntrega, ManterDoXml, ManterDoXml, Orientacao.Paisagem, leiauteReformaTributaria: true)))
             {
-                var continuacoes = LayoutPrimeiraFolha.Ajustar(danfe, 0);
+                var continuacoes = LayoutPrimeiraFolha.Ajustar(danfe, 0, out _);
 
                 var duplicatas = danfe._Blocos.Concat(continuacoes)
                     .SelectMany(b => b.MainVerticalStack.Drawables.OfType<FlexibleLine>())
@@ -222,7 +222,7 @@ namespace DanfeSharp.Test
         {
             using (var danfe = new Danfe(Modelo(duplicatas: 120, formasPagamento: 100)))
             {
-                var continuacoes = LayoutPrimeiraFolha.Ajustar(danfe, 0);
+                var continuacoes = LayoutPrimeiraFolha.Ajustar(danfe, 0, out _);
 
                 Assert.AreEqual(120, Contar<Duplicata>(danfe._Blocos) + Contar<Duplicata>(continuacoes));
                 Assert.AreEqual(100, Contar<PagamentoDetalhe>(danfe._Blocos) + Contar<PagamentoDetalhe>(continuacoes));
@@ -251,6 +251,74 @@ namespace DanfeSharp.Test
             }
         }
 
+        /// <summary>
+        /// Com poucos produtos, a tabela termina na folha 1: as folhas seguintes trazem só o
+        /// emitente e as continuações, sem um quadro de produtos vazio.
+        /// </summary>
+        [DataTestMethod]
+        [DataRow(120, 100, Orientacao.Retrato, false)]
+        [DataRow(120, 100, Orientacao.Paisagem, true)]
+        [DataRow(96, 3, Orientacao.Retrato, false)]
+        [DataRow(0, 100, Orientacao.Retrato, false)]
+        public void Folhas_so_de_continuacao_nao_redesenham_a_tabela(int duplicatas, int formasPagamento, Orientacao orientacao, bool rtc)
+        {
+            using (var danfe = new Danfe(Modelo(Minimo, duplicatas, formasPagamento, orientacao, rtc)))
+            {
+                var folhas = GerarETextoPorFolha(danfe);
+
+                Assert.IsTrue(folhas.Count > 1, "o cenário precisa de continuação");
+                StringAssert.Contains(folhas[0].ToUpperInvariant(), "DADOS DOS PRODUTOS");
+                Assert.IsFalse(folhas.Skip(1).Any(f => f.ToUpperInvariant().Contains("DADOS DOS PRODUTOS")));
+            }
+        }
+
+        /// <summary>
+        /// Área da marca d'água nas folhas encaixadas (spec danfe-cancelled-watermark): folha 1 com
+        /// pouca altura livre vai para a folha inteira; folhas com continuação, abaixo do emitente.
+        /// </summary>
+        [DataTestMethod]
+        [DataRow(120, 100, Orientacao.Retrato)]
+        [DataRow(120, 100, Orientacao.Paisagem)]
+        public void Marca_dagua_nas_folhas_encaixadas_fica_abaixo_dos_quadros_ou_na_folha_inteira(int duplicatas, int formasPagamento, Orientacao orientacao)
+        {
+            var modelo = Modelo(duplicatas, formasPagamento, orientacao, leiauteReformaTributaria: true);
+            modelo.TipoAmbiente = 2;
+
+            using (var danfe = new Danfe(modelo))
+            {
+                GerarETextoPorFolha(danfe);
+                var folhaInteira = danfe.Paginas[0].Retangulo.InflatedRetangle(modelo.Margem);
+
+                Assert.IsTrue(danfe.PrimeiraFolhaEncaixada);
+                var primeira = danfe.Paginas[0];
+                Assert.AreEqual(primeira.RetanguloCorpo.Height >= 30F ? primeira.RetanguloCorpo : folhaInteira, primeira.RetanguloAviso);
+
+                var segunda = danfe.Paginas[1];
+                Assert.AreEqual(folhaInteira.Bottom, segunda.RetanguloAviso.Bottom, 0.01);
+                Assert.IsTrue(segunda.RetanguloAviso.Height < folhaInteira.Height, "na folha com continuação a marca começa abaixo do emitente");
+            }
+        }
+
+        [DataTestMethod]
+        [DataRow(60)]
+        [DataRow(65)]
+        public void Marca_dagua_na_folha_encaixada_so_pelo_compacto(int duplicatas)
+        {
+            var modelo = Modelo(duplicatas, formasPagamento: 3);
+            modelo.TipoAmbiente = 2;
+
+            using (var danfe = new Danfe(modelo))
+            {
+                GerarETextoPorFolha(danfe);
+                var primeira = danfe.Paginas[0];
+                var folhaInteira = primeira.Retangulo.InflatedRetangle(modelo.Margem);
+
+                Assert.IsTrue(danfe.PrimeiraFolhaEncaixada);
+                Assert.IsTrue(danfe._Blocos.OfType<BlocoDuplicataFatura>().Single().Compacto);
+                Assert.AreEqual(primeira.RetanguloCorpo.Height >= 30F ? primeira.RetanguloCorpo : folhaInteira, primeira.RetanguloAviso);
+            }
+        }
+
         [DataTestMethod]
         [DataRow(10, true, false)]
         [DataRow(10, false, true)]
@@ -276,7 +344,7 @@ namespace DanfeSharp.Test
         {
             using (var danfe = new Danfe(Modelo(duplicatas: 120, formasPagamento: 3)))
             {
-                var continuacao = LayoutPrimeiraFolha.Ajustar(danfe, 0).Single();
+                var continuacao = LayoutPrimeiraFolha.Ajustar(danfe, 0, out _).Single();
 
                 Assert.AreEqual("Fatura / Duplicata" + BlocoContinuacao.SufixoContinuacao, continuacao.Titulo);
 
@@ -294,7 +362,7 @@ namespace DanfeSharp.Test
         {
             using (var danfe = new Danfe(Modelo(duplicatas: 120, formasPagamento: 3)))
             {
-                var continuacao = LayoutPrimeiraFolha.Ajustar(danfe, 0).Single();
+                var continuacao = LayoutPrimeiraFolha.Ajustar(danfe, 0, out _).Single();
                 int total = continuacao.QuantidadeLinhas;
                 float cabecalho = continuacao.MainVerticalStack.Drawables[0].Height;
                 float linha = continuacao.MainVerticalStack.Drawables[1].Height;

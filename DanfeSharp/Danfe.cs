@@ -184,8 +184,8 @@ namespace DanfeSharp
             IdentificacaoEmitente.Logo = _LogoObject;
             DadosAdicionais.QrCode = CriarQrCode();
             var tabela = new TabelaProdutosServicos(ViewModel, EstiloPadrao);
-            PrimeiraFolhaEncaixada = DanfePagina.CalcularAlturaCorpoPrimeiraPagina(this) < 0;
-            Continuacoes = LayoutPrimeiraFolha.Ajustar(this, tabela.AlturaMinimaComLinha);
+            Continuacoes = LayoutPrimeiraFolha.Ajustar(this, tabela.AlturaMinimaComLinha, out bool encaixou);
+            PrimeiraFolhaEncaixada = encaixou;
 
             int paginasSemEspacoConsecutivas = 0;
 
