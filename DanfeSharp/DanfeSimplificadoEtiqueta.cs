@@ -164,9 +164,16 @@ namespace DanfeSharp
 
             var campos = new VerticalStack(largura);
 
+            // O retrato troca "DANFE" por "NOTA DE CRÉDITO"/"NOTA DE DÉBITO" (NumeroNfSerie2); aqui o tipo da nota vem num campo.
+            var finalidade = Finalidade(ViewModel.Finalidade);
+            if (finalidade != null)
+            {
+                campos.Add(new Campo("FINALIDADE", finalidade, EstiloPadrao) { Height = AlturaCampo });
+            }
+
             campos.Add(new Campo("EMITENTE", emitente.RazaoSocial, EstiloPadrao) { Height = AlturaCampo });
             campos.Add(new LinhaCampos(EstiloPadrao, largura, AlturaCampo)
-                .ComCampo("CNPJ", Formatador.FormatarCpfCnpj(emitente.CnpjCpf))
+                .ComCampo("CNPJ / CPF", Formatador.FormatarCpfCnpj(emitente.CnpjCpf))
                 .ComCampo("INSCRIÇÃO ESTADUAL", emitente.Ie)
                 .ComCampo("UF", emitente.EnderecoUf)
                 .ComLarguras(40, 40, 20));
@@ -213,6 +220,10 @@ namespace DanfeSharp
 
         /// <summary>tpNF (B11): 0 = entrada, 1 = saída.</summary>
         internal static string TipoOperacao(int tipoNf) => tipoNf == 0 ? "0 - ENTRADA" : "1 - SAÍDA";
+
+        // finNFe 5 e 6 (Nota de Crédito e Nota de Débito); as outras finalidades não ganham campo.
+        internal static string Finalidade(int? finalidade) =>
+            finalidade == 5 ? "NOTA DE CRÉDITO" : finalidade == 6 ? "NOTA DE DÉBITO" : null;
 
         private void DesenharMarcaDagua(Gfx gfx, RectangleF retangulo, string linha1, string linha2)
         {

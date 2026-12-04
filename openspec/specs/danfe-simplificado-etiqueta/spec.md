@@ -12,7 +12,7 @@ Define como o `nfe/DanfeSharp` renderiza o **DANFE Simplificado – Etiqueta**: 
 
 A etiqueta SHALL exibir:
 - o título "DANFE SIMPLIFICADO – ETIQUETA" (com travessão, como na NT);
-- o emitente: razão social, CNPJ, IE e UF;
+- o emitente: razão social, CNPJ/CPF (título "CNPJ / CPF"), IE e UF;
 - o tipo de operação ("0 - ENTRADA" ou "1 - SAÍDA"), a série, o número e a data de emissão;
 - o destinatário/remetente ("DESTINATÁRIO / REMETENTE", como no DANFE retrato): razão social, CNPJ/CPF, IE quando existir, e UF;
 - a chave de acesso formatada e o código de barras CODE-128C;
@@ -37,6 +37,22 @@ Fonte de 6 pt ou mais em todo o texto e títulos dos campos em negrito e maiúsc
 - **GIVEN** razão social de 120 caracteres e contingência EPEC
 - **WHEN** o PDF é gerado
 - **THEN** nenhum caractere sai com menos de 6 pt e os títulos dos campos saem em Helvetica-Bold
+
+### Requirement: Finalidade da Nota de Crédito e da Nota de Débito
+
+Na NF-e com `finNFe = 5` (Nota de Crédito) ou `finNFe = 6` (Nota de Débito), a etiqueta SHALL exibir o campo "FINALIDADE" com "NOTA DE CRÉDITO" ou "NOTA DE DÉBITO", como o DANFE retrato troca "DANFE" pelo tipo da nota. Nas outras finalidades, o campo não aparece.
+
+#### Scenario: Nota de Crédito
+
+- **GIVEN** um `DanfeViewModel` com `Finalidade = 5`
+- **WHEN** o PDF é gerado
+- **THEN** o texto extraído contém "FINALIDADE" e "NOTA DE CRÉDITO"
+
+#### Scenario: Nota normal
+
+- **GIVEN** um `DanfeViewModel` com `Finalidade = 1`
+- **WHEN** o PDF é gerado
+- **THEN** o texto extraído não contém "FINALIDADE"
 
 ### Requirement: Posição da chave de acesso e do código de barras
 

@@ -364,6 +364,34 @@ namespace DanfeSharp.Test
         }
 
         [TestMethod]
+        [DataRow(5, "NOTA DE CRÉDITO")]
+        [DataRow(6, "NOTA DE DÉBITO")]
+        [DataRow(1, "")]
+        public void Etiqueta_Finalidade_SoNotaDeCreditoOuDebitoGanhaCampo(int finalidade, string esperado)
+        {
+            var model = CriarViewModelEtiqueta();
+            model.Finalidade = finalidade;
+
+            var texto = ExtrairTexto(GerarPdf(model, $"Finalidade{finalidade}.pdf"));
+
+            Assert.AreEqual(esperado.Length > 0, texto.Contains("FINALIDADE"));
+            StringAssert.Contains(texto, esperado.Length > 0 ? esperado : "DANFE SIMPLIFICADO");
+        }
+
+        [TestMethod]
+        public void Etiqueta_EmitenteComCpf_TituloCnpjCpf()
+        {
+            var model = CriarViewModelEtiqueta();
+            model.Emitente.CnpjCpf = "12345678909";
+
+            var texto = ExtrairTexto(GerarPdf(model, "EmitenteCpf.pdf"));
+
+            // Emitente e destinatário: os dois documentos têm o título "CNPJ / CPF".
+            Assert.AreEqual(2, texto.Split(new[] { "CNPJ / CPF" }, StringSplitOptions.None).Length - 1);
+            StringAssert.Contains(texto, "123.456.789-09");
+        }
+
+        [TestMethod]
         public void Etiqueta_CStat101SemFlag_ImprimeDocumentoCancelado()
         {
             var model = CriarViewModelEtiqueta();
