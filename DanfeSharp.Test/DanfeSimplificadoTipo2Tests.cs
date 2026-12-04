@@ -102,27 +102,6 @@ namespace DanfeSharp.Test
             return pdfPath;
         }
 
-        private static string ExtrairTextoPdf(string pdfPath)
-        {
-            var sb = new StringBuilder();
-            using (var file = new PdfFile(pdfPath))
-            {
-                var extractor = new TextExtractor();
-                foreach (var page in file.Document.Pages)
-                {
-                    var areaTextStrings = extractor.Extract(page);
-                    foreach (var pair in areaTextStrings)
-                    {
-                        foreach (var textString in pair.Value)
-                        {
-                            sb.AppendLine(textString.Text);
-                        }
-                    }
-                }
-            }
-            return sb.ToString();
-        }
-
         private static int ContarPaginas(string pdfPath)
         {
             using (var file = new PdfFile(pdfPath))
@@ -136,7 +115,7 @@ namespace DanfeSharp.Test
         [TestMethod]
         public void DivisaoI_CabecalhoContemTituloEmitenteECnpj()
         {
-            var texto = ExtrairTextoPdf(GerarPdfETexto(CriarViewModelTipo2(), "DivisaoI_Cabecalho.pdf"));
+            var texto = LeitorPdfTeste.ExtrairTexto(GerarPdfETexto(CriarViewModelTipo2(), "DivisaoI_Cabecalho.pdf"));
 
             StringAssert.Contains(texto, "DANFE Simplificado Tipo 2");
             StringAssert.Contains(texto, "Mercado Tupã Ltda");
@@ -150,7 +129,7 @@ namespace DanfeSharp.Test
             var razaoSocial = "Supermercado Estrela do Vale do Paraíba Comércio de Alimentos Ltda";
             model.Emitente.RazaoSocial = razaoSocial;
 
-            var texto = ExtrairTextoPdf(GerarPdfETexto(model, "DivisaoI_RazaoSocialLonga.pdf"));
+            var texto = LeitorPdfTeste.ExtrairTexto(GerarPdfETexto(model, "DivisaoI_RazaoSocialLonga.pdf"));
 
             StringAssert.Contains(texto, razaoSocial.Substring(0, 39).Trim());
             StringAssert.Contains(texto, razaoSocial.Substring(39).Trim());
@@ -163,7 +142,7 @@ namespace DanfeSharp.Test
         [TestMethod]
         public void DivisaoII_ProdutoRenderizado()
         {
-            var texto = ExtrairTextoPdf(GerarPdfETexto(CriarViewModelTipo2(), "DivisaoII_Produtos.pdf"));
+            var texto = LeitorPdfTeste.ExtrairTexto(GerarPdfETexto(CriarViewModelTipo2(), "DivisaoII_Produtos.pdf"));
 
             StringAssert.Contains(texto, "Arroz Tipo 1 5kg");
             StringAssert.Contains(texto, "QTD. TOTAL DE ITENS");
@@ -176,7 +155,7 @@ namespace DanfeSharp.Test
             model.Produtos[0].Codigo = "COD4567890123456";
             model.Produtos[0].Descricao = "Descrição de produto longa o suficiente para passar de quarenta caracteres";
 
-            var texto = ExtrairTextoPdf(GerarPdfETexto(model, "DivisaoII_CodigoDescricaoLongos.pdf"));
+            var texto = LeitorPdfTeste.ExtrairTexto(GerarPdfETexto(model, "DivisaoII_CodigoDescricaoLongos.pdf"));
 
             StringAssert.Contains(texto, "COD4567890");
             Assert.IsFalse(texto.Contains("COD45678901"), "Código deve ser truncado em 10 caracteres.");
@@ -204,7 +183,7 @@ namespace DanfeSharp.Test
             var model = CriarViewModelTipo2();
             model.Pagamento[0].Troco = null;
 
-            var texto = ExtrairTextoPdf(GerarPdfETexto(model, "DivisaoIII_TrocoZerado.pdf"));
+            var texto = LeitorPdfTeste.ExtrairTexto(GerarPdfETexto(model, "DivisaoIII_TrocoZerado.pdf"));
 
             StringAssert.Contains(texto, "TROCO");
             StringAssert.Contains(texto, "VALOR PAGO");
@@ -213,7 +192,7 @@ namespace DanfeSharp.Test
         [TestMethod]
         public void DivisaoIII_FormaPagamentoEValores()
         {
-            var texto = ExtrairTextoPdf(GerarPdfETexto(CriarViewModelTipo2(), "DivisaoIII_Pagamento.pdf"));
+            var texto = LeitorPdfTeste.ExtrairTexto(GerarPdfETexto(CriarViewModelTipo2(), "DivisaoIII_Pagamento.pdf"));
 
             StringAssert.Contains(texto, "Dinheiro");
             StringAssert.Contains(texto, "60,00");
@@ -235,7 +214,7 @@ namespace DanfeSharp.Test
                 ValorCbs = 4.59m
             };
 
-            var texto = ExtrairTextoPdf(GerarPdfETexto(model, "DivisaoIIIA_ComIbsCbs.pdf"));
+            var texto = LeitorPdfTeste.ExtrairTexto(GerarPdfETexto(model, "DivisaoIIIA_ComIbsCbs.pdf"));
 
             StringAssert.Contains(texto, "TRIBUTOS IBS/CBS");
             StringAssert.Contains(texto, "IBS");
@@ -250,7 +229,7 @@ namespace DanfeSharp.Test
             var model = CriarViewModelTipo2();
             model.TributosIbsCbs = null;
 
-            var texto = ExtrairTextoPdf(GerarPdfETexto(model, "DivisaoIIIA_SemIbsCbs.pdf"));
+            var texto = LeitorPdfTeste.ExtrairTexto(GerarPdfETexto(model, "DivisaoIIIA_SemIbsCbs.pdf"));
 
             Assert.IsFalse(texto.Contains("TRIBUTOS IBS/CBS"),
                 "Divisão III-A deve ser omitida quando o XML não tem o grupo IBSCBSTot (fidelidade ao XML).");
@@ -262,7 +241,7 @@ namespace DanfeSharp.Test
             var model = CriarViewModelTipo2();
             model.TributosIbsCbs = new TributosIbsCbsViewModel { ValorIS = 1.23m };
 
-            var texto = ExtrairTextoPdf(GerarPdfETexto(model, "DivisaoIIIA_ComIS.pdf"));
+            var texto = LeitorPdfTeste.ExtrairTexto(GerarPdfETexto(model, "DivisaoIIIA_ComIS.pdf"));
 
             StringAssert.Contains(texto, "IMPOSTO SELETIVO (IS)");
         }
@@ -273,7 +252,7 @@ namespace DanfeSharp.Test
         public void DivisaoIV_ChaveEmOnzeBlocosDeQuatroDigitos()
         {
             var model = CriarViewModelTipo2();
-            var texto = ExtrairTextoPdf(GerarPdfETexto(model, "DivisaoIV_Chave.pdf"));
+            var texto = LeitorPdfTeste.ExtrairTexto(GerarPdfETexto(model, "DivisaoIV_Chave.pdf"));
 
             StringAssert.Contains(texto, model.ChaveAcesso.SpaceOnAccessKey(),
                 "Chave deve aparecer formatada em 11 blocos de 4 dígitos separados por espaço.");
@@ -289,7 +268,7 @@ namespace DanfeSharp.Test
             var model = CriarViewModelTipo2();
             model.QrCode = "https://www.nfe.fazenda.gov.br/portal/consultaRecaptcha.aspx?p=35260607952851000109550010001234561000123459|3|1|1|ABCD";
 
-            var texto = ExtrairTextoPdf(GerarPdfETexto(model, "DivisaoV_ComQr.pdf"));
+            var texto = LeitorPdfTeste.ExtrairTexto(GerarPdfETexto(model, "DivisaoV_ComQr.pdf"));
 
             StringAssert.Contains(texto, "CONSULTA VIA LEITOR DE QR CODE");
         }
@@ -300,7 +279,7 @@ namespace DanfeSharp.Test
             var model = CriarViewModelTipo2();
             model.QrCode = null;
 
-            var texto = ExtrairTextoPdf(GerarPdfETexto(model, "DivisaoV_SemQr.pdf"));
+            var texto = LeitorPdfTeste.ExtrairTexto(GerarPdfETexto(model, "DivisaoV_SemQr.pdf"));
 
             Assert.IsFalse(texto.Contains("CONSULTA VIA LEITOR DE QR CODE"),
                 "Sem conteúdo de QR o bloco deve ser omitido, sem erro.");
@@ -324,7 +303,7 @@ namespace DanfeSharp.Test
         [TestMethod]
         public void DivisaoVI_ConsumidorComCpf()
         {
-            var texto = ExtrairTextoPdf(GerarPdfETexto(CriarViewModelTipo2(), "DivisaoVI_ConsumidorCpf.pdf"));
+            var texto = LeitorPdfTeste.ExtrairTexto(GerarPdfETexto(CriarViewModelTipo2(), "DivisaoVI_ConsumidorCpf.pdf"));
 
             StringAssert.Contains(texto, "CONSUMIDOR CPF:");
             StringAssert.Contains(texto, "João da Silva");
@@ -336,7 +315,7 @@ namespace DanfeSharp.Test
             var model = CriarViewModelTipo2();
             model.Destinatario.CnpjCpf = "07952851000109";
 
-            var texto = ExtrairTextoPdf(GerarPdfETexto(model, "DivisaoVI_ConsumidorCnpj.pdf"));
+            var texto = LeitorPdfTeste.ExtrairTexto(GerarPdfETexto(model, "DivisaoVI_ConsumidorCnpj.pdf"));
 
             StringAssert.Contains(texto, "CONSUMIDOR CNPJ:");
         }
@@ -348,7 +327,7 @@ namespace DanfeSharp.Test
             var nome = "Maria Aparecida dos Santos e Silva de Oliveira Albuquerque Nascimento";
             model.Destinatario.RazaoSocial = nome;
 
-            var texto = ExtrairTextoPdf(GerarPdfETexto(model, "DivisaoVI_NomeLongo.pdf"));
+            var texto = LeitorPdfTeste.ExtrairTexto(GerarPdfETexto(model, "DivisaoVI_NomeLongo.pdf"));
 
             StringAssert.Contains(texto, nome.Substring(0, 60).Trim());
             Assert.IsFalse(texto.Contains(nome), "Nome do consumidor deve ser truncado em 60 caracteres.");
@@ -360,7 +339,7 @@ namespace DanfeSharp.Test
             var model = CriarViewModelTipo2();
             model.Destinatario = null;
 
-            var texto = ExtrairTextoPdf(GerarPdfETexto(model, "DivisaoVI_NaoIdentificado.pdf"));
+            var texto = LeitorPdfTeste.ExtrairTexto(GerarPdfETexto(model, "DivisaoVI_NaoIdentificado.pdf"));
 
             StringAssert.Contains(texto, "CONSUMIDOR NÃO IDENTIFICADO");
         }
@@ -370,7 +349,7 @@ namespace DanfeSharp.Test
         [TestMethod]
         public void DivisaoVII_NumeroSerieProtocoloEVia()
         {
-            var texto = ExtrairTextoPdf(GerarPdfETexto(CriarViewModelTipo2(), "DivisaoVII_Identificacao.pdf"));
+            var texto = LeitorPdfTeste.ExtrairTexto(GerarPdfETexto(CriarViewModelTipo2(), "DivisaoVII_Identificacao.pdf"));
 
             StringAssert.Contains(texto, "123456");
             StringAssert.Contains(texto, "Série: 1");
@@ -387,7 +366,7 @@ namespace DanfeSharp.Test
             var model = CriarViewModelTipo2();
             model.TipoAmbiente = 2;
 
-            var texto = ExtrairTextoPdf(GerarPdfETexto(model, "DivisaoVIII_Homologacao.pdf"));
+            var texto = LeitorPdfTeste.ExtrairTexto(GerarPdfETexto(model, "DivisaoVIII_Homologacao.pdf"));
 
             StringAssert.Contains(texto, "EMITIDA EM AMBIENTE DE HOMOLOGAÇÃO - SEM VALOR FISCAL");
         }
@@ -400,7 +379,7 @@ namespace DanfeSharp.Test
             model.ProtocoloAutorizacao = null;
 
             var path = GerarPdfETexto(model, "DivisaoVIII_Contingencia.pdf");
-            var texto = ExtrairTextoPdf(path);
+            var texto = LeitorPdfTeste.ExtrairTexto(path);
 
             Assert.AreEqual(2, ContarPaginas(path), "Contingência pendente deve gerar 2 vias (2 páginas).");
 
@@ -416,7 +395,7 @@ namespace DanfeSharp.Test
         public void DivisaoVIII_EmissaoNormal_SemContingenciaEUmaViaSo()
         {
             var path = GerarPdfETexto(CriarViewModelTipo2(), "DivisaoVIII_Normal.pdf");
-            var texto = ExtrairTextoPdf(path);
+            var texto = LeitorPdfTeste.ExtrairTexto(path);
 
             Assert.AreEqual(1, ContarPaginas(path), "Emissão normal gera via única.");
             Assert.IsFalse(texto.Contains("EMITIDA EM CONTINGÊNCIA"));
@@ -431,7 +410,7 @@ namespace DanfeSharp.Test
             model.TipoEmissao = FormaEmissao.ContingenciaFSDA;
 
             var path = GerarPdfETexto(model, "DivisaoVIII_ContingenciaAutorizada.pdf");
-            var texto = ExtrairTextoPdf(path);
+            var texto = LeitorPdfTeste.ExtrairTexto(path);
 
             Assert.AreEqual(1, ContarPaginas(path));
             Assert.IsFalse(texto.Contains("EMITIDA EM CONTINGÊNCIA"));
@@ -447,7 +426,7 @@ namespace DanfeSharp.Test
             model.InformacoesComplementares = "Obrigado pela preferência!";
             model.InformacoesAdicionaisFisco = "Documento emitido conforme NT 2026.003.";
 
-            var texto = ExtrairTextoPdf(GerarPdfETexto(model, "DivisaoIX_Mensagens.pdf"));
+            var texto = LeitorPdfTeste.ExtrairTexto(GerarPdfETexto(model, "DivisaoIX_Mensagens.pdf"));
 
             StringAssert.Contains(texto, "LEI 12.741/2012");
             StringAssert.Contains(texto, "Obrigado pela preferência!");
@@ -466,7 +445,7 @@ namespace DanfeSharp.Test
                 sb.Append($"MSG{i:D2}-XYZW ");
             model.InformacoesComplementares = sb.ToString().TrimEnd();
 
-            var texto = ExtrairTextoPdf(GerarPdfETexto(model, "DivisaoIX_InfCplLonga.pdf"));
+            var texto = LeitorPdfTeste.ExtrairTexto(GerarPdfETexto(model, "DivisaoIX_InfCplLonga.pdf"));
 
             StringAssert.Contains(texto, "MSG00");
             StringAssert.Contains(texto, "MSG24",
@@ -502,7 +481,7 @@ namespace DanfeSharp.Test
             Assert.IsTrue(File.Exists(path));
             Assert.IsTrue(new FileInfo(path).Length > 0);
 
-            var texto = ExtrairTextoPdf(path);
+            var texto = LeitorPdfTeste.ExtrairTexto(path);
             StringAssert.Contains(texto, $"Produto da linha {quantidadeProdutos}",
                 "Último produto deve estar dentro da página (altura estimada suficiente).");
         }
