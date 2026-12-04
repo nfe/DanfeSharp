@@ -323,7 +323,7 @@ namespace DanfeSharp.Test
         }
 
         [TestMethod]
-        public void Etiqueta_Homologacao_MarcaDaguaFicaAbaixoDoCodigoDeBarras()
+        public void Etiqueta_Homologacao_MarcaDaguaFicaAbaixoDosCampos()
         {
             var model = CriarViewModelEtiqueta();
             model.TipoAmbiente = 2;
@@ -331,7 +331,7 @@ namespace DanfeSharp.Test
             var path = GerarPdf(model, "HomologacaoPosicao.pdf");
 
             Assert.IsTrue(TopoDoTexto(path, "SEM VALOR FISCAL") > TopoDoTexto(path, "Impresso com DanfeSharp"),
-                "A marca d'água não pode cobrir o código de barras.");
+                "A marca d'água não pode cobrir os campos.");
         }
 
         [TestMethod]
