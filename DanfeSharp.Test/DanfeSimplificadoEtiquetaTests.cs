@@ -10,6 +10,7 @@ using Microsoft.VisualStudio.TestTools.UnitTesting;
 using org.pdfclown.documents.contents;
 using org.pdfclown.tools;
 using PdfFile = org.pdfclown.files.File;
+using static DanfeSharp.Test.LeitorPdfTeste;
 
 namespace DanfeSharp.Test
 {
@@ -21,6 +22,9 @@ namespace DanfeSharp.Test
     public class DanfeSimplificadoEtiquetaTests
     {
         private const float MmParaPonto = 72F / 25.4F;
+
+        /// <summary>Justificativa da EPEC automática da plataforma (SefazService.DefaultContingencyReason no product-invoice).</summary>
+        private const string JustificativaEpecPadrao = "Ambiente da SEFAZ Autorizadora indisponível";
 
         public readonly string OutputDirectory = Path.Combine("Output", "SimplificadoEtiqueta");
 
@@ -73,65 +77,12 @@ namespace DanfeSharp.Test
             return pdfPath;
         }
 
-        private static string ExtrairTextoPdf(string pdfPath)
-        {
-            var sb = new StringBuilder();
-            using (var file = new PdfFile(pdfPath))
-            {
-                var extractor = new TextExtractor();
-                foreach (var page in file.Document.Pages)
-                {
-                    foreach (var pair in extractor.Extract(page))
-                    {
-                        foreach (var textString in pair.Value)
-                        {
-                            sb.AppendLine(textString.Text);
-                        }
-                    }
-                }
-            }
-            return sb.ToString();
-        }
-
-        private static float TopoDoTexto(string pdfPath, string trecho)
-        {
-            using (var file = new PdfFile(pdfPath))
-            {
-                var extractor = new TextExtractor();
-                foreach (var pair in extractor.Extract(file.Document.Pages[0]))
-                {
-                    foreach (var textString in pair.Value)
-                    {
-                        if (textString.Text.Contains(trecho))
-                            return textString.Box.Value.Top;
-                    }
-                }
-            }
-            throw new AssertFailedException($"Texto '{trecho}' não encontrado no PDF.");
-        }
-
         private static string SemEspacos(string texto) => Regex.Replace(texto, @"\s+", "");
-
-        private static List<ITextString> TextosDaPagina(string pdfPath)
-        {
-            var textos = new List<ITextString>();
-            using (var file = new PdfFile(pdfPath))
-            {
-                foreach (var pair in new TextExtractor().Extract(file.Document.Pages[0]))
-                {
-                    textos.AddRange(pair.Value);
-                }
-            }
-            return textos;
-        }
-
-        /// <summary>Justificativa da EPEC automática da plataforma (SefazService.DefaultContingencyReason no product-invoice).</summary>
-        private const string JustificativaEpecPadrao = "Ambiente da SEFAZ Autorizadora indisponível";
 
         [TestMethod]
         public void Etiqueta_TrazTodosOsCamposObrigatoriosDaNt()
         {
-            var texto = ExtrairTextoPdf(GerarPdf(CriarViewModelEtiqueta(), "CamposObrigatorios.pdf"));
+            var texto = ExtrairTexto(GerarPdf(CriarViewModelEtiqueta(), "CamposObrigatorios.pdf"));
 
             StringAssert.Contains(texto, "DANFE SIMPLIFICADO – ETIQUETA");
             StringAssert.Contains(texto, "Loja Virtual Tupã Ltda");
@@ -151,7 +102,7 @@ namespace DanfeSharp.Test
         [TestMethod]
         public void Etiqueta_TitulosDosCamposEmMaiusculas()
         {
-            var texto = ExtrairTextoPdf(GerarPdf(CriarViewModelEtiqueta(), "Titulos.pdf"));
+            var texto = ExtrairTexto(GerarPdf(CriarViewModelEtiqueta(), "Titulos.pdf"));
 
             StringAssert.Contains(texto, "EMITENTE");
             StringAssert.Contains(texto, "INSCRIÇÃO ESTADUAL");
@@ -165,7 +116,7 @@ namespace DanfeSharp.Test
         [TestMethod]
         public void Etiqueta_ImprimeValorTotal()
         {
-            var texto = ExtrairTextoPdf(GerarPdf(CriarViewModelEtiqueta(), "ValorTotal.pdf"));
+            var texto = ExtrairTexto(GerarPdf(CriarViewModelEtiqueta(), "ValorTotal.pdf"));
 
             StringAssert.Contains(texto, "VALOR TOTAL DA NF-E");
             StringAssert.Contains(texto, "R$ 1.234,56");
@@ -191,7 +142,7 @@ namespace DanfeSharp.Test
             var model = CriarViewModelEtiqueta();
             model.TipoNF = 0;
 
-            var texto = ExtrairTextoPdf(GerarPdf(model, "Entrada.pdf"));
+            var texto = ExtrairTexto(GerarPdf(model, "Entrada.pdf"));
 
             StringAssert.Contains(texto, "0 - ENTRADA");
             Assert.IsFalse(texto.Contains("1 - SAÍDA"));
@@ -203,7 +154,7 @@ namespace DanfeSharp.Test
             var model = CriarViewModelEtiqueta();
             model.Destinatario.Ie = null;
 
-            var texto = ExtrairTextoPdf(GerarPdf(model, "DestinatarioSemIe.pdf"));
+            var texto = ExtrairTexto(GerarPdf(model, "DestinatarioSemIe.pdf"));
 
             StringAssert.Contains(texto, "João da Silva");
             Assert.IsFalse(texto.Contains("ISENTO"));
@@ -216,7 +167,7 @@ namespace DanfeSharp.Test
             model.Destinatario.CnpjCpf = "11222333000181";
             model.Destinatario.Ie = "987654321";
 
-            var texto = ExtrairTextoPdf(GerarPdf(model, "DestinatarioComIe.pdf"));
+            var texto = ExtrairTexto(GerarPdf(model, "DestinatarioComIe.pdf"));
 
             StringAssert.Contains(texto, "11.222.333/0001-81");
             StringAssert.Contains(texto, "987654321");
@@ -231,7 +182,7 @@ namespace DanfeSharp.Test
             model.ContingenciaDataHora = new DateTimeOffset(2026, 7, 1, 10, 0, 0, TimeSpan.FromHours(-3));
             model.ContingenciaJustificativa = JustificativaEpecPadrao;
 
-            var texto = ExtrairTextoPdf(GerarPdf(model, "Contingencia.pdf"));
+            var texto = ExtrairTexto(GerarPdf(model, "Contingencia.pdf"));
 
             StringAssert.Contains(texto, "DADOS DA CONTINGÊNCIA");
             StringAssert.Contains(texto, "CONTINGÊNCIA DPEC");
@@ -253,7 +204,7 @@ namespace DanfeSharp.Test
             model.IsCancelled = true;
 
             var path = GerarPdf(model, "ContingenciaLonga.pdf");
-            var texto = ExtrairTextoPdf(path);
+            var texto = ExtrairTexto(path);
 
             StringAssert.Contains(SemEspacos(texto), SemEspacos(justificativa));
             Assert.IsFalse(texto.Contains("..."), "A justificativa não pode sair cortada.");
@@ -272,7 +223,7 @@ namespace DanfeSharp.Test
             model.ContingenciaDataHora = new DateTimeOffset(2026, 7, 1, 10, 0, 0, TimeSpan.FromHours(-3));
             model.ContingenciaJustificativa = JustificativaEpecPadrao;
 
-            var texto = ExtrairTextoPdf(GerarPdf(model, "EpecNaoAutorizada.pdf"));
+            var texto = ExtrairTexto(GerarPdf(model, "EpecNaoAutorizada.pdf"));
 
             StringAssert.Contains(texto, "PROTOCOLO DO EVENTO EPEC");
             StringAssert.Contains(texto, "891260000000001");
@@ -288,7 +239,7 @@ namespace DanfeSharp.Test
             model.ContingenciaDataHora = new DateTimeOffset(2026, 7, 1, 10, 0, 0, TimeSpan.FromHours(-3));
             model.ContingenciaJustificativa = JustificativaEpecPadrao;
 
-            var texto = ExtrairTextoPdf(GerarPdf(model, "EpecAutorizada.pdf"));
+            var texto = ExtrairTexto(GerarPdf(model, "EpecAutorizada.pdf"));
 
             StringAssert.Contains(texto, "PROTOCOLO DE AUTORIZAÇÃO DE USO");
             Assert.IsFalse(texto.Contains("PROTOCOLO DO EVENTO EPEC"));
@@ -297,7 +248,7 @@ namespace DanfeSharp.Test
         [TestMethod]
         public void Etiqueta_EmissaoNormal_NaoImprimeQuadroDeContingencia()
         {
-            var texto = ExtrairTextoPdf(GerarPdf(CriarViewModelEtiqueta(), "SemContingencia.pdf"));
+            var texto = ExtrairTexto(GerarPdf(CriarViewModelEtiqueta(), "SemContingencia.pdf"));
 
             Assert.IsFalse(texto.Contains("DADOS DA CONTINGÊNCIA"));
         }
@@ -308,7 +259,7 @@ namespace DanfeSharp.Test
             var model = CriarViewModelEtiqueta();
             model.TipoAmbiente = 2;
 
-            var texto = ExtrairTextoPdf(GerarPdf(model, "Homologacao.pdf"));
+            var texto = ExtrairTexto(GerarPdf(model, "Homologacao.pdf"));
 
             StringAssert.Contains(texto, "SEM VALOR FISCAL");
             StringAssert.Contains(texto, "AMBIENTE DE HOMOLOGAÇÃO");
@@ -317,7 +268,7 @@ namespace DanfeSharp.Test
         [TestMethod]
         public void Etiqueta_Producao_NaoImprimeSemValorFiscal()
         {
-            var texto = ExtrairTextoPdf(GerarPdf(CriarViewModelEtiqueta(), "Producao.pdf"));
+            var texto = ExtrairTexto(GerarPdf(CriarViewModelEtiqueta(), "Producao.pdf"));
 
             Assert.IsFalse(texto.Contains("SEM VALOR FISCAL"));
         }
@@ -340,7 +291,7 @@ namespace DanfeSharp.Test
             var model = CriarViewModelEtiqueta();
             model.IsCancelled = true;
 
-            var texto = ExtrairTextoPdf(GerarPdf(model, "Cancelada.pdf"));
+            var texto = ExtrairTexto(GerarPdf(model, "Cancelada.pdf"));
 
             StringAssert.Contains(texto, "CANCELADO");
             Assert.IsFalse(texto.Contains("SEM VALOR FISCAL"));
@@ -367,7 +318,7 @@ namespace DanfeSharp.Test
             model.Emitente.RazaoSocial = new string('A', 120);
             model.Destinatario.RazaoSocial = new string('B', 120);
 
-            var texto = ExtrairTextoPdf(GerarPdf(model, "RazaoSocialLonga.pdf"));
+            var texto = ExtrairTexto(GerarPdf(model, "RazaoSocialLonga.pdf"));
 
             StringAssert.Contains(texto, "AAAA...");
             StringAssert.Contains(texto, "BBBB...");
@@ -385,13 +336,41 @@ namespace DanfeSharp.Test
         }
 
         [TestMethod]
+        public void Etiqueta_CodigoDeBarras_FicaEntreOTituloEAChave()
+        {
+            var path = GerarPdf(CriarViewModelEtiqueta(), "PosicaoCodigoDeBarras.pdf");
+
+            var barras = BarrasVerticais(path);
+            var topoTitulo = TopoDoTexto(path, "DANFE SIMPLIFICADO");
+            var topoChave = TopoDoTexto(path, "CHAVE DE ACESSO");
+
+            // Code 128C da chave de 44 dígitos: 22 pares de dígitos, mais início, verificador e fim, com 3 barras cada.
+            Assert.IsTrue(barras.Count >= 66, $"O código de barras precisa estar desenhado (barras: {barras.Count}).");
+            Assert.IsTrue(barras.TrueForAll(b => b.Top > topoTitulo && b.Bottom <= topoChave + 1F),
+                "As barras ficam abaixo do título e acima da chave de acesso.");
+        }
+
+        [TestMethod]
+        public void Etiqueta_ImprimeASerie()
+        {
+            var model = CriarViewModelEtiqueta();
+            model.NfSerie = 7;
+
+            var texto = ExtrairTexto(GerarPdf(model, "Serie.pdf"));
+
+            // O extrator junta a linha de campos: títulos numa string, valores na seguinte, na mesma ordem.
+            StringAssert.Contains(texto, "TIPO DE OPERAÇÃO SÉRIE NÚMERO");
+            StringAssert.Contains(texto, "1 - SAÍDA 7 000.123.456", "O valor da série sai entre o tipo de operação e o número.");
+        }
+
+        [TestMethod]
         public void Etiqueta_CStat101SemFlag_ImprimeDocumentoCancelado()
         {
             var model = CriarViewModelEtiqueta();
             model.IsCancelled = false;
             model.CodigoStatusReposta = 101;
 
-            var texto = ExtrairTextoPdf(GerarPdf(model, "CanceladaCStat101.pdf"));
+            var texto = ExtrairTexto(GerarPdf(model, "CanceladaCStat101.pdf"));
 
             StringAssert.Contains(texto, "CANCELADO");
         }

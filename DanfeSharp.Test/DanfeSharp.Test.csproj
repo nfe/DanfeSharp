@@ -69,6 +69,7 @@
     <Compile Include="DanfeSimplificadoEtiquetaTests.cs" />
     <Compile Include="FormaPagamentoTests.cs" />
     <Compile Include="LogoTests.cs" />
+    <Compile Include="LeitorPdfTeste.cs" />
     <Compile Include="LayoutPrimeiraFolhaTests.cs" />
     <Compile Include="ProdutoIcmsColumnTests.cs" />
     <Compile Include="ReformaTributariaTests.cs" />

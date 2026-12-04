@@ -64,27 +64,6 @@ namespace DanfeSharp.Test
         // TextExtractor do PDFClown (já dependência do projeto). Permite que os
         // testes verifiquem presença/ausência da marca d'água sem depender de
         // ferramenta externa como pdftotext (que não roda em CI puro).
-        private static string ExtrairTextoPdf(string pdfPath)
-        {
-            var sb = new StringBuilder();
-            using (var file = new PdfFile(pdfPath))
-            {
-                var extractor = new TextExtractor();
-                foreach (var page in file.Document.Pages)
-                {
-                    var areaTextStrings = extractor.Extract(page);
-                    foreach (var pair in areaTextStrings)
-                    {
-                        foreach (var textString in pair.Value)
-                        {
-                            sb.AppendLine(textString.Text);
-                        }
-                    }
-                }
-            }
-            return sb.ToString();
-        }
-
         [TestMethod]
         public void Render_IsCancelledTrue_DesenhaMarcaCancelada()
         {
@@ -95,7 +74,7 @@ namespace DanfeSharp.Test
             Assert.IsTrue(File.Exists(path), "PDF deve ser gerado.");
             Assert.IsTrue(new FileInfo(path).Length > 0, "PDF não pode estar vazio.");
 
-            var texto = ExtrairTextoPdf(path);
+            var texto = LeitorPdfTeste.ExtrairTexto(path);
             StringAssert.Contains(texto, MarcaDaguaCancelada,
                 "Conteúdo do PDF deve conter a marca d'água 'DOCUMENTO CANCELADO' quando IsCancelled=true.");
         }
@@ -109,7 +88,7 @@ namespace DanfeSharp.Test
             model.CodigoStatusReposta = 101;
             var path = GerarPdfETexto(model, "Intermediario_cStat101.pdf");
 
-            var texto = ExtrairTextoPdf(path);
+            var texto = LeitorPdfTeste.ExtrairTexto(path);
             StringAssert.Contains(texto, MarcaDaguaCancelada,
                 "Marca d'água deve aparecer também quando o trigger é cStat=101 (fallback).");
         }
@@ -136,7 +115,7 @@ namespace DanfeSharp.Test
 
             Assert.IsFalse(model.IsCancelled);
 
-            var texto = ExtrairTextoPdf(path);
+            var texto = LeitorPdfTeste.ExtrairTexto(path);
             Assert.IsFalse(texto.Contains(MarcaDaguaCancelada),
                 "Marca d'água NÃO pode aparecer em DANFE não-cancelada (regressão).");
         }
