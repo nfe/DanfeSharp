@@ -11,12 +11,14 @@ Define como o `nfe/DanfeSharp` renderiza o **DANFE Simplificado – Etiqueta**: 
 ### Requirement: Campos obrigatórios da NT
 
 A etiqueta SHALL exibir:
-- o título "DANFE SIMPLIFICADO - ETIQUETA";
+- o título "DANFE SIMPLIFICADO – ETIQUETA" (com travessão, como na NT);
 - o emitente: razão social, CNPJ, IE e UF;
 - o tipo de operação ("0 - ENTRADA" ou "1 - SAÍDA"), a série, o número e a data de emissão;
-- o destinatário: razão social, CNPJ/CPF, IE quando existir, e UF;
+- o destinatário/remetente ("DESTINATÁRIO / REMETENTE", como no DANFE retrato): razão social, CNPJ/CPF, IE quando existir, e UF;
 - a chave de acesso formatada e o código de barras CODE-128C;
 - o protocolo de autorização de uso.
+
+Fonte de 6 pt ou mais em todo o texto e títulos dos campos em negrito e maiúsculas. Texto que não cabe na linha é reduzido até 6 pt e depois cortado com "..." (razão social), exceto a justificativa da contingência, que ocupa várias linhas.
 
 #### Scenario: Etiqueta com todos os campos
 
@@ -29,6 +31,21 @@ A etiqueta SHALL exibir:
 - **GIVEN** um destinatário sem `Ie`
 - **WHEN** o PDF é gerado
 - **THEN** a etiqueta é gerada sem erro e sem IE do destinatário
+
+#### Scenario: Fonte mínima e títulos em negrito
+
+- **GIVEN** razão social de 120 caracteres e contingência EPEC
+- **WHEN** o PDF é gerado
+- **THEN** nenhum caractere sai com menos de 6 pt e os títulos dos campos saem em Helvetica-Bold
+
+### Requirement: Posição da chave de acesso e do código de barras
+
+A NT 2020.004 pede a chave de acesso e o código de barras no canto superior direito do papel. A etiqueta SHALL imprimir o código de barras logo abaixo do título e a chave de acesso logo abaixo do código de barras, na largura útil da etiqueta, acima de todos os outros campos.
+
+#### Scenario: Chave no topo
+
+- **WHEN** o PDF é gerado
+- **THEN** o topo de "CHAVE DE ACESSO" fica abaixo do título, acima de "EMITENTE" e a menos de 40 mm do topo da página
 
 ### Requirement: Valor total
 
@@ -51,13 +68,31 @@ A etiqueta SHALL ocupar uma página de 100 × 150 mm.
 
 ### Requirement: Contingência
 
-Em emissão diferente da normal, a etiqueta SHALL imprimir o campo "DADOS DA CONTINGÊNCIA", com o tipo, o início e a justificativa (`TextoReservadoFisco()`). O protocolo do EPEC não está no `DanfeViewModel` e fica para uma mudança futura.
+Em emissão diferente da normal, a etiqueta SHALL imprimir o campo "DADOS DA CONTINGÊNCIA", com o tipo, o início e a justificativa (`TextoReservadoFisco()`). O campo SHALL ocupar quantas linhas precisar: a justificativa (`xJust`) aceita até 256 caracteres e não pode sair cortada.
+
+Na EPEC ainda não autorizada (`TipoEmissao = ContingenciaDPEC` e `CodigoStatusReposta` 135 ou 136), o `ProtocoloAutorizacao` do view model é o protocolo do evento EPEC: a etiqueta SHALL imprimi-lo com o título "PROTOCOLO DO EVENTO EPEC". Nos demais casos, o título SHALL ser "PROTOCOLO DE AUTORIZAÇÃO DE USO". Imprimir os dois protocolos depois da autorização fica para a issue nfe/dfetech-product-invoice-api#1121.
 
 #### Scenario: EPEC
 
-- **GIVEN** `TipoEmissao = ContingenciaDPEC` (tpEmis 4, EPEC)
+- **GIVEN** `TipoEmissao = ContingenciaDPEC` (tpEmis 4, EPEC) e a justificativa "Ambiente da SEFAZ Autorizadora indisponível"
 - **WHEN** o PDF é gerado
-- **THEN** o texto contém "DADOS DA CONTINGÊNCIA" e "CONTINGÊNCIA DPEC"
+- **THEN** o texto contém "DADOS DA CONTINGÊNCIA", "CONTINGÊNCIA DPEC", o início e a justificativa inteira, sem "..."
+
+#### Scenario: Justificativa de 256 caracteres
+
+- **GIVEN** justificativa de 256 caracteres, homologação e nota cancelada
+- **WHEN** o PDF é gerado
+- **THEN** a justificativa sai inteira e as marcas d'água ficam abaixo dos campos, dentro da página
+
+#### Scenario: EPEC ainda não autorizada
+
+- **GIVEN** `TipoEmissao = ContingenciaDPEC` e `CodigoStatusReposta = 136`
+- **THEN** o protocolo sai com o título "PROTOCOLO DO EVENTO EPEC"
+
+#### Scenario: EPEC já autorizada
+
+- **GIVEN** `TipoEmissao = ContingenciaDPEC` e `CodigoStatusReposta = 100`
+- **THEN** o protocolo sai com o título "PROTOCOLO DE AUTORIZAÇÃO DE USO"
 
 #### Scenario: Emissão normal
 
@@ -66,12 +101,17 @@ Em emissão diferente da normal, a etiqueta SHALL imprimir o campo "DADOS DA CON
 
 ### Requirement: Marcas d'água
 
-Em homologação (`TipoAmbiente = 2`), a etiqueta SHALL imprimir "SEM VALOR FISCAL / AMBIENTE DE HOMOLOGAÇÃO". Na nota cancelada, SHALL imprimir "DOCUMENTO / CANCELADO". As marcas SHALL ficar na área livre abaixo do código de barras, sem cobrir campos. Com as duas marcas, cada uma ocupa uma faixa própria.
+Em homologação (`TipoAmbiente = 2`), a etiqueta SHALL imprimir "SEM VALOR FISCAL / AMBIENTE DE HOMOLOGAÇÃO". Na nota cancelada (`IsCancelled` ou `CodigoStatusReposta = 101`, o mesmo critério do DANFE retrato), SHALL imprimir "DOCUMENTO / CANCELADO". As marcas SHALL ficar na área livre abaixo dos campos, sem cobrir nenhum dado. Com as duas marcas, cada uma ocupa uma faixa própria.
 
 #### Scenario: Homologação
 
 - **GIVEN** `TipoAmbiente = 2`
-- **THEN** a marca de homologação fica abaixo do código de barras
+- **THEN** a marca de homologação fica abaixo dos campos
+
+#### Scenario: Cancelada pelo cStat 101
+
+- **GIVEN** `IsCancelled = false` e `CodigoStatusReposta = 101`
+- **THEN** a etiqueta imprime "CANCELADO"
 
 #### Scenario: Homologação e cancelada
 
@@ -80,4 +120,28 @@ Em homologação (`TipoAmbiente = 2`), a etiqueta SHALL imprimir "SEM VALOR FISC
 
 ### Requirement: Validação de entrada
 
-O construtor SHALL lançar `ArgumentNullException` com view model nulo e `ArgumentException` sem chave de acesso. `Gerar()` SHALL lançar `InvalidOperationException` na segunda chamada.
+O construtor SHALL lançar `ArgumentNullException` com view model nulo e `ArgumentException` sem chave de acesso. `Gerar()` SHALL lançar `InvalidOperationException` na segunda chamada. `Salvar(Stream)` SHALL lançar `ArgumentNullException` com stream nulo, e `Salvar(string)`, `ArgumentException` com caminho vazio.
+
+#### Scenario: View model nulo
+
+- **GIVEN** um view model nulo
+- **WHEN** a etiqueta é construída
+- **THEN** o construtor lança `ArgumentNullException`
+
+#### Scenario: Sem chave de acesso
+
+- **GIVEN** um view model sem `ChaveAcesso`
+- **WHEN** a etiqueta é construída
+- **THEN** o construtor lança `ArgumentException`
+
+#### Scenario: Gerar duas vezes
+
+- **GIVEN** uma etiqueta já gerada
+- **WHEN** `Gerar()` é chamado de novo
+- **THEN** lança `InvalidOperationException`
+
+#### Scenario: Salvar em stream
+
+- **GIVEN** uma etiqueta gerada
+- **WHEN** `Salvar(Stream)` grava num `MemoryStream`
+- **THEN** o PDF lido de volta tem 1 página de 100 mm de largura
