@@ -16,7 +16,8 @@ namespace DanfeSharp.Test
     {
         private const string IbsCbsMonoAdRem =
             "<IBSCBS><CST>620</CST><cClassTrib>620001</cClassTrib><gIBSCBSMono>" +
-            "<gIBSMonoAdRem><gMonoPadrao><qBCMono>1000.0000</qBCMono><adRemIBS>0.1000</adRemIBS><vIBSMono>100.00</vIBSMono></gMonoPadrao></gIBSMonoAdRem>" +
+            "<gIBSMonoAdRem><gMonoPadrao><qBCMono>1000.0000</qBCMono><adRemIBS>0.1000</adRemIBS><vIBSMono>100.00</vIBSMono></gMonoPadrao>" +
+            "<gMonoReten><qBCMonoReten>200.0000</qBCMonoReten><adRemIBSReten>0.1000</adRemIBSReten><vIBSMonoReten>20.00</vIBSMonoReten></gMonoReten></gIBSMonoAdRem>" +
             "<gCBSMonoAdRem><gMonoPadrao><qBCMono>1000.0000</qBCMono><adRemCBS>0.9000</adRemCBS><vCBSMono>900.00</vCBSMono></gMonoPadrao>" +
             "<gMonoReten><qBCMonoReten>200.0000</qBCMonoReten><adRemCBSReten>0.9000</adRemCBSReten><vCBSMonoReten>180.00</vCBSMonoReten></gMonoReten></gCBSMonoAdRem>" +
             "<vTotIBSMonoItem>100.00</vTotIBSMonoItem><vTotCBSMonoItem>1080.00</vTotCBSMonoItem></gIBSCBSMono></IBSCBS>";
@@ -26,7 +27,8 @@ namespace DanfeSharp.Test
             "<gIBSMonoAdValorem><gMonoPadrao><vBCMono>500.00</vBCMono><pAliqMonoUF>0.1000</pAliqMonoUF><vIBSMonoUF>0.50</vIBSMonoUF>" +
             "<pAliqMonoMun>0.0500</pAliqMonoMun><vIBSMonoMun>0.25</vIBSMonoMun><vIBSMono>0.75</vIBSMono></gMonoPadrao>" +
             "<gMonoReten><vBCMonoReten>100.00</vBCMonoReten><pAliqMonoReten>0.1000</pAliqMonoReten><vIBSMonoReten>0.10</vIBSMonoReten></gMonoReten></gIBSMonoAdValorem>" +
-            "<gCBSMonoAdValorem><gMonoPadrao><vBCMono>500.00</vBCMono><pAliqMonoCBS>0.9000</pAliqMonoCBS><vCBSMono>4.50</vCBSMono></gMonoPadrao></gCBSMonoAdValorem>" +
+            "<gCBSMonoAdValorem><gMonoPadrao><vBCMono>500.00</vBCMono><pAliqMonoCBS>0.9000</pAliqMonoCBS><vCBSMono>4.50</vCBSMono></gMonoPadrao>" +
+            "<gMonoReten><vBCMonoReten>100.00</vBCMonoReten><pAliqMonoReten>0.9000</pAliqMonoReten><vCBSMonoReten>0.90</vCBSMonoReten></gMonoReten></gCBSMonoAdValorem>" +
             "<vTotIBSMonoItem>0.85</vTotIBSMonoItem><vTotCBSMonoItem>4.50</vTotCBSMonoItem></gIBSCBSMono></IBSCBS>";
 
         private const string IsPercentualEEspecifico =
@@ -70,13 +72,13 @@ namespace DanfeSharp.Test
             Assert.IsTrue(item.PossuiReformaTributaria);
             Assert.IsNull(item.AliquotaIbsUF, "a monofasia substitui as alíquotas gerais");
             CollectionAssert.AreEqual(
-                new[] { "ICMS 1.000,00 / IBS MONO 1.000 UN", "CBS MONO 1.000 UN / CBS MONO RETEN 200 UN" },
+                new[] { "ICMS 1.000,00 / IBS MONO 1.000 UN", "IBS MONO RETEN 200 UN / CBS MONO 1.000 UN", "CBS MONO RETEN 200 UN" },
                 LinhasTributosReformaTributaria.Bases(item).ToArray());
             CollectionAssert.AreEqual(
-                new[] { "ICMS 18,00% / IBS MONO 0,10/UN", "CBS MONO 0,90/UN / CBS MONO RETEN 0,90/UN" },
+                new[] { "ICMS 18,00% / IBS MONO 0,10/UN", "IBS MONO RETEN 0,10/UN / CBS MONO 0,90/UN", "CBS MONO RETEN 0,90/UN" },
                 LinhasTributosReformaTributaria.Aliquotas(item).ToArray());
             CollectionAssert.AreEqual(
-                new[] { "ICMS 180,00 / IBS MONO 100,00", "CBS MONO 900,00 / CBS MONO RETEN 180,00" },
+                new[] { "ICMS 180,00 / IBS MONO 100,00", "IBS MONO RETEN 20,00 / CBS MONO 900,00", "CBS MONO RETEN 180,00" },
                 LinhasTributosReformaTributaria.Valores(item).ToArray());
         }
 
@@ -86,10 +88,10 @@ namespace DanfeSharp.Test
             var item = Criar(itemImposto: IbsCbsMonoAdValorem).Produtos.Single();
 
             CollectionAssert.AreEqual(
-                new[] { "ICMS 18,00% / IBS UF MONO 0,10%", "IBS MUN MONO 0,05% / IBS MONO RETEN 0,10%", "CBS MONO 0,90%" },
+                new[] { "ICMS 18,00% / IBS UF MONO 0,10%", "IBS MUN MONO 0,05% / IBS MONO RETEN 0,10%", "CBS MONO 0,90% / CBS MONO RETEN 0,90%" },
                 LinhasTributosReformaTributaria.Aliquotas(item).ToArray());
             CollectionAssert.AreEqual(
-                new[] { "ICMS 180,00 / IBS UF MONO 0,50", "IBS MUN MONO 0,25 / IBS MONO RETEN 0,10", "CBS MONO 4,50" },
+                new[] { "ICMS 180,00 / IBS UF MONO 0,50", "IBS MUN MONO 0,25 / IBS MONO RETEN 0,10", "CBS MONO 4,50 / CBS MONO RETEN 0,90" },
                 LinhasTributosReformaTributaria.Valores(item).ToArray());
             StringAssert.StartsWith(LinhasTributosReformaTributaria.Bases(item).First(), "ICMS 1.000,00 / IBS UF MONO 500,00");
         }
@@ -129,6 +131,8 @@ namespace DanfeSharp.Test
         {
             var p = new ProdutoViewModel();
             p.TributosMonofasicos.Add(new TributoMonofasicoItem("IBS MONO", 10, 0.1, 1, adRem: true));
+
+            Assert.IsTrue(p.PossuiReformaTributaria, "só a monofasia já marca o item da reforma");
 
             CollectionAssert.AreEqual(new[] { "IBS MONO 0,10 por unidade" }, LinhasTributosReformaTributaria.Aliquotas(p).ToArray());
             CollectionAssert.AreEqual(new[] { "IBS MONO 10" }, LinhasTributosReformaTributaria.Bases(p).ToArray());

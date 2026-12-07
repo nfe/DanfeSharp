@@ -9,7 +9,7 @@ namespace DanfeSharp.Modelo
     /// </summary>
     public sealed class TributoMonofasicoItem
     {
-        public TributoMonofasicoItem(String tributo, double baseCalculo, double aliquota, double valor, bool adRem, String unidade = null)
+        public TributoMonofasicoItem(String tributo, double baseCalculo, double aliquota, double valor, Boolean adRem, String unidade = null)
         {
             Tributo = tributo;
             Base = baseCalculo;
@@ -32,7 +32,7 @@ namespace DanfeSharp.Modelo
         public double Valor { get; }
 
         /// <summary>A parcela é Ad Rem (base quantitativa, alíquota por unidade).</summary>
-        public bool AdRem { get; }
+        public Boolean AdRem { get; }
 
         /// <summary>Unidade tributável do item (uTrib), impressa com a base e a alíquota Ad Rem.</summary>
         public String Unidade { get; }
