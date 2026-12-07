@@ -524,7 +524,7 @@ namespace DanfeSharp.Modelo
                         }
                     }
 
-                    ReformaTributariaViewModelMapper.Mapear(produto, imposto);
+                    ReformaTributariaViewModelMapper.Mapear(produto, imposto, det.prod.uTrib);
                 }
 
                 model.Produtos.Add(produto);

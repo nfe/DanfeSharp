@@ -177,6 +177,15 @@
         /// <summary>Valor da CBS monofásica por retenção (vCBSMonoReten, W59b). Só com o grupo gMono.</summary>
         public double? ValorCbsMonoReten { get; set; }
 
+        /// <summary>
+        /// Valor total da NF-e com IBS, CBS e IS (vNFTot, W60), quando o XML traz. No leiaute RTC, o "Valor Total da
+        /// Nota" mostra este valor; sem ele, o vNF (NT 2026.010, item 4.11).
+        /// </summary>
+        public double? ValorTotalNotaComTributos { get; set; }
+
+        /// <summary>"Valor Total da Nota" do leiaute RTC: o vNFTot quando informado, senão o vNF.</summary>
+        public double ValorTotalNotaReformaTributaria => ValorTotalNotaComTributos ?? ValorTotalNota;
+
         /// <summary>A nota tem totais da Reforma Tributária (IBSCBSTot ou ISTot).</summary>
         public bool PossuiTotaisReformaTributaria =>
             ValorCbs.HasValue || ValorIbsUF.HasValue || ValorIbsMun.HasValue || ValorIS.HasValue || PossuiMonofasia;

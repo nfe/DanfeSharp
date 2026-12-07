@@ -12,9 +12,10 @@ namespace DanfeSharp.Modelo
         /// <summary>
         /// IBS/CBS e IS do item para o DANFE (NT 2026.010, item 4.3). A alíquota impressa é a efetiva
         /// (gRed/pAliqEfet) quando o grupo de redução existe — redução de alíquota ou compra governamental —
-        /// e a vigente (pIBSUF/pIBSMun/pCBS) caso contrário.
+        /// e a vigente (pIBSUF/pIBSMun/pCBS) caso contrário. A monofasia (4.4) e a alíquota específica do IS (4.5) vêm
+        /// com base e alíquota próprias; <paramref name="unidadeTributavel" /> é o uTrib do item, da monofasia Ad Rem.
         /// </summary>
-        internal static void Mapear(ProdutoViewModel produto, ProdutoImposto imposto)
+        internal static void Mapear(ProdutoViewModel produto, ProdutoImposto imposto, String unidadeTributavel = null)
         {
             var ibsCbs = imposto?.IBSCBS;
             if (ibsCbs != null)
@@ -32,6 +33,9 @@ namespace DanfeSharp.Modelo
                     produto.AliquotaCbs = grupoIbsCbs.gCBS?.gRed?.pAliqEfet ?? grupoIbsCbs.gCBS?.pCBS;
                     produto.ValorCbs = grupoIbsCbs.gCBS?.vCBS;
                 }
+
+                if (ibsCbs.gIBSCBSMono != null)
+                    MonofasiaItemViewModelMapper.Mapear(produto.TributosMonofasicos, ibsCbs.gIBSCBSMono, unidadeTributavel);
             }
 
             var impostoSeletivo = imposto?.IS;
@@ -40,6 +44,9 @@ namespace DanfeSharp.Modelo
                 produto.BaseIS = impostoSeletivo.vBCIS;
                 produto.AliquotaIS = impostoSeletivo.pIS;
                 produto.ValorIS = impostoSeletivo.vIS;
+                produto.AliquotaEspecificaIS = impostoSeletivo.adRemIS;
+                produto.UnidadeTributavelIS = impostoSeletivo.adRemIS.HasValue ? impostoSeletivo.uTrib : null;
+                produto.QuantidadeTributavelIS = impostoSeletivo.adRemIS.HasValue ? impostoSeletivo.qTrib : null;
             }
         }
 
@@ -63,6 +70,7 @@ namespace DanfeSharp.Modelo
             }
 
             calculo.ValorIS = total?.ISTot?.vIS;
+            calculo.ValorTotalNotaComTributos = total?.vNFTot;
         }
     }
 }
