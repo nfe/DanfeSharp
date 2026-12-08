@@ -208,9 +208,22 @@ namespace DanfeSharp.Modelo
         /// <summary>Valor do Imposto Seletivo (vIS, UB11).</summary>
         public double? ValorIS { get; set; }
 
-        /// <summary>O item tem informação da Reforma Tributária para o DANFE (IBS/CBS ou IS).</summary>
+        /// <summary>Alíquota específica do IS por unidade (adRemIS), impressa sem "%" (NT 2026.010, item 4.5).</summary>
+        public double? AliquotaEspecificaIS { get; set; }
+
+        /// <summary>Unidade tributável da alíquota específica do IS (uTrib do grupo IS).</summary>
+        public String UnidadeTributavelIS { get; set; }
+
+        /// <summary>Quantidade tributável da alíquota específica do IS (qTrib do grupo IS).</summary>
+        public double? QuantidadeTributavelIS { get; set; }
+
+        /// <summary>Parcelas monofásicas do IBS/CBS do item (gIBSCBSMono, NT 2026.010, item 4.4).</summary>
+        public List<TributoMonofasicoItem> TributosMonofasicos { get; } = new List<TributoMonofasicoItem>();
+
+        /// <summary>O item tem informação da Reforma Tributária para o DANFE (IBS/CBS, monofasia ou IS).</summary>
         public Boolean PossuiReformaTributaria =>
-            !String.IsNullOrWhiteSpace(ClassificacaoTributaria) || BaseIbsCbs.HasValue || BaseIS.HasValue || ValorIS.HasValue;
+            !String.IsNullOrWhiteSpace(ClassificacaoTributaria) || BaseIbsCbs.HasValue || BaseIS.HasValue || ValorIS.HasValue
+            || TributosMonofasicos.Count > 0;
 
         /// <summary>O item tem o grupo ICMS (Nota de Crédito/Débito do RTC pode vir só com IBS/CBS).</summary>
         public Boolean PossuiIcms => !String.IsNullOrEmpty(Cst) || !String.IsNullOrEmpty(Csosn);
