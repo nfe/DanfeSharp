@@ -230,7 +230,7 @@ namespace DanfeSharp.Test
             finally { File.Delete(pdfPath); }
         }
 
-        private static string Xml(string itemImposto = "", string total = "") => $@"<?xml version=""1.0"" encoding=""utf-8""?>
+        internal static string Xml(string itemImposto = "", string total = "") => $@"<?xml version=""1.0"" encoding=""utf-8""?>
 <nfeProc versao=""4.00"" xmlns=""http://www.portalfiscal.inf.br/nfe"">
   <NFe>
     <infNFe Id=""NFe35261207952851000109550010000000101000000105"" versao=""4.00"">

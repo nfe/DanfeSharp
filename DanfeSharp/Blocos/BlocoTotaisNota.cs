@@ -5,7 +5,8 @@ namespace DanfeSharp.Blocos
     /// <summary>
     /// Bloco "Total dos Produtos e Total da Nota" do leiaute da Reforma Tributária (NT 2026.010, modelo de
     /// referência). Com o <see cref="BlocoTotalIcmsIpi" />, substitui o "Cálculo do Imposto" do leiaute atual.
-    /// PIS/COFINS e o valor aproximado dos tributos seguem as mesmas opções do leiaute atual.
+    /// PIS/COFINS e o valor aproximado dos tributos seguem as mesmas opções do leiaute atual. O "Valor Total da Nota"
+    /// é o vNFTot quando informado (item 4.11).
     /// </summary>
     class BlocoTotaisNota : BlocoBase
     {
@@ -32,7 +33,7 @@ namespace DanfeSharp.Blocos
             if (ViewModel.ExibirIcmsInterestadual)
                 linha.ComCampoNumerico("V. Tot. Trib.", m.ValorAproximadoTributos);
 
-            linha.ComCampoNumerico("Valor Total da Nota", m.ValorTotalNota)
+            linha.ComCampoNumerico("Valor Total da Nota", m.ValorTotalNotaReformaTributaria)
                 .ComLargurasIguais();
         }
 

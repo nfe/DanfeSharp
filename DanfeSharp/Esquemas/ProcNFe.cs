@@ -342,8 +342,8 @@ namespace DanfeSharp.Esquemas.NFe
     }
 
     /// <summary>
-    /// Imposto Seletivo do item (TIS): os campos usados pelo DANFE (NT 2026.010, item 4.3) e a identificação do grupo
-    /// (CSTIS, cClassTribIS).
+    /// Imposto Seletivo do item (TIS): os campos usados pelo DANFE (NT 2026.010, itens 4.3 e 4.5) e a identificação do
+    /// grupo (CSTIS, cClassTribIS).
     /// </summary>
     [Serializable]
     [XmlType(AnonymousType = true, Namespace = Namespaces.NFe)]
@@ -353,13 +353,23 @@ namespace DanfeSharp.Esquemas.NFe
         public string cClassTribIS { get; set; }
         public double? vBCIS { get; set; }
         public double? pIS { get; set; }
+
+        /// <summary>Alíquota específica por unidade de medida (adRemIS; a NT 2026.010 cita pISEspec/adRemIS).</summary>
+        public double? adRemIS { get; set; }
+
+        /// <summary>Unidade de medida tributável da alíquota específica (uTrib).</summary>
+        public string uTrib { get; set; }
+
+        /// <summary>Quantidade tributável da alíquota específica (qTrib).</summary>
+        public double? qTrib { get; set; }
+
         public double? vIS { get; set; }
     }
 
     /// <summary>
     /// IBS e CBS do item (TTribNFe): os campos usados pelo DANFE (NT 2026.010, item 4.3), a identificação do grupo e
-    /// os totalizadores do grupo de tributação regular (gIBSCBS). Os demais grupos da choice (monofasia, transferência de crédito, ajuste de
-    /// competência) não têm base/alíquota por item no DANFE.
+    /// os totalizadores do grupo de tributação regular (gIBSCBS) e a monofasia (gIBSCBSMono, item 4.4). Os demais grupos
+    /// da choice (transferência de crédito, ajuste de competência) não têm base/alíquota por item no DANFE.
     /// </summary>
     [Serializable]
     [XmlType(AnonymousType = true, Namespace = Namespaces.NFe)]
@@ -368,6 +378,9 @@ namespace DanfeSharp.Esquemas.NFe
         public string CST { get; set; }
         public string cClassTrib { get; set; }
         public GrupoIBSCBS gIBSCBS { get; set; }
+
+        /// <summary>Monofasia do item (gIBSCBSMono): base e alíquota próprias no DANFE (NT 2026.010, item 4.4).</summary>
+        public GrupoIBSCBSMono gIBSCBSMono { get; set; }
     }
 
     [Serializable]
@@ -748,6 +761,9 @@ namespace DanfeSharp.Esquemas.NFe
 
         /// <summary>Totais do IBS e da CBS (W34).</summary>
         public IBSCBSTotal IBSCBSTot { get; set; }
+
+        /// <summary>Valor total da NF-e com IBS, CBS e IS (vNFTot, W60): o "Valor Total da Nota" do DANFE RTC (NT 2026.010, item 4.11).</summary>
+        public double? vNFTot { get; set; }
     }
 
     [Serializable]
