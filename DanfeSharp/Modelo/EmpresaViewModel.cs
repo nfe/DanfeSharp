@@ -101,6 +101,11 @@ namespace DanfeSharp.Modelo
         public String CRT { get; set; }
 
         /// <summary>
+        /// Tipo de Regime de Apuração do IBS e da CBS (tpRegimeIBSCBS, C21a)
+        /// </summary>
+        public String TipoRegimeIbsCbs { get; set; }
+
+        /// <summary>
         /// Linha 1 do Endereço
         /// </summary>
         public String EnderecoLinha1
