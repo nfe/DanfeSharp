@@ -184,6 +184,52 @@ namespace DanfeSharp.Test
             Assert.AreEqual(50, item.ValorIpi);
         }
 
+        [TestMethod]
+        public void CriarDeArquivoXml_TpRegimeIbsCbs_LidoDoXml()
+        {
+            var xml = Xml().Replace("<CRT>3</CRT>", "<CRT>3</CRT><tpRegimeIBSCBS>4</tpRegimeIBSCBS>");
+
+            var model = DanfeViewModelCreator.CriarDeArquivoXml(new MemoryStream(Encoding.UTF8.GetBytes(xml)));
+
+            Assert.AreEqual("4", model.Emitente.TipoRegimeIbsCbs);
+        }
+
+        [TestMethod]
+        public void CriarDeArquivoXml_SemTpRegimeIbsCbs_Nulo()
+        {
+            var model = DanfeViewModelCreator.CriarDeArquivoXml(new MemoryStream(Encoding.UTF8.GetBytes(Xml())));
+
+            Assert.IsNull(model.Emitente.TipoRegimeIbsCbs);
+        }
+
+        [TestMethod]
+        public void Gerar_LeiauteReformaComTpRegimeIbsCbs_ImprimeOCodigoNoQuadroDoEmitente()
+        {
+            var comTag = TextoDoDanfeReforma(Xml().Replace("<CRT>3</CRT>", "<CRT>3</CRT><tpRegimeIBSCBS>4</tpRegimeIBSCBS>"));
+            var semTag = TextoDoDanfeReforma(Xml());
+
+            // O extrator de texto junta as células da mesma linha: "3 - REGIME NORMAL" (CRT) e o tpRegimeIBSCBS ao lado.
+            StringAssert.Contains(comTag, "TIPO DE REGIME DE APURAÇÃO DO IBS E DA CBS");
+            StringAssert.Contains(comTag, "3 - REGIME NORMAL 4");
+            Assert.IsFalse(semTag.Contains("3 - REGIME NORMAL 4"), "sem a tag, o campo sai vazio");
+        }
+
+        private static string TextoDoDanfeReforma(string xml)
+        {
+            var model = DanfeViewModelCreator.CriarDeArquivoXml(new MemoryStream(Encoding.UTF8.GetBytes(xml)));
+            model.UsarLeiauteReformaTributaria = true;
+            var pdfPath = Path.Combine(Path.GetTempPath(), $"DanfeSharp_TpRegimeIbsCbs_{System.Guid.NewGuid():N}.pdf");
+
+            using (var danfe = new Danfe(model))
+            {
+                danfe.Gerar();
+                danfe.Salvar(pdfPath);
+            }
+
+            try { return LeitorPdfTeste.ExtrairTexto(pdfPath); }
+            finally { File.Delete(pdfPath); }
+        }
+
         internal static string Xml(string itemImposto = "", string total = "") => $@"<?xml version=""1.0"" encoding=""utf-8""?>
 <nfeProc versao=""4.00"" xmlns=""http://www.portalfiscal.inf.br/nfe"">
   <NFe>

@@ -199,6 +199,11 @@ namespace DanfeSharp.Esquemas.NFe
         /// Código de Regime Tributário
         /// </summary>
         public string CRT { get; set; }
+
+        /// <summary>
+        /// Tipo de Regime de Apuração do IBS e da CBS (C21a, NT 2026.005; no pacote oficial desde o PL_010i)
+        /// </summary>
+        public string tpRegimeIBSCBS { get; set; }
     }
 
     /// <summary>
