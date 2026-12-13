@@ -140,6 +140,15 @@ O cupom SHALL imprimir `infCpl` quando presente e a demonstração dos tributos 
 - **WHEN** o PDF é gerado
 - **THEN** o texto contém a referência à Lei 12.741
 
+#### Scenario: infCpl e infAdFisco longos quebrados pela largura medida (nfe/DanfeSharp#70)
+
+- **GIVEN** `infCpl` de 2.000 caracteres, ou `infAdFisco` longo
+- **WHEN** o PDF é gerado
+- **THEN** o texto é quebrado pela largura medida na fonte (Helvetica 7 pt, até 240 pt por linha), entre palavras
+- **AND** palavra maior que a linha é quebrada dentro dela
+- **AND** nenhuma linha sai da largura útil do cupom (15 a 265 pt), e o texto impresso é o conteúdo inteiro
+- **AND** a altura estimada da página usa as mesmas linhas do desenho (10 pt por linha)
+
 ### Requirement: Zero regression nos leiautes existentes
 
 A introdução do `DanfeSimplificadoTipo2` SHALL NOT alterar a renderização de `Danfe` (A4) nem de `DanfeNFC` (NFC-e). Os blocos novos vivem em `Blocos/SimplificadoTipo2/` e não modificam os blocos NFC existentes (exceção: reuso direto sem alteração de `BlocoInformacaoFiscal`).

@@ -50,8 +50,6 @@ namespace DanfeSharp
             File = new File();
             PdfDocument = File.Document;
 
-            _size = new SizeF(Width, EstimarAltura(viewModel));
-
             _creditos = creditos ?? "Impresso com DanfeSharp";
             _metadataCriador = metadataCriador ?? String.Format("{0} {1} - {2}", "DanfeSharp", System.Reflection.Assembly.GetExecutingAssembly().GetName().Version, "https://github.com/SilverCard/DanfeSharp");
 
@@ -62,6 +60,9 @@ namespace DanfeSharp
 
             EstiloPadrao = new Estilo(_FonteRegular, _FonteNegrito, _FonteItalico, 9, 8);
 
+            // Depois das fontes: a altura do infAdFisco e do infCpl é medida na fonte do bloco (nfe/DanfeSharp#70).
+            _size = new SizeF(Width, EstimarAltura(viewModel, EstiloPadrao.FonteCampoConteudo.FonteInterna));
+
             AdicionarMetadata();
 
             _FoiGerado = false;
@@ -70,7 +71,7 @@ namespace DanfeSharp
         // Estima a altura da página acompanhando os incrementos reais de cada bloco,
         // com folga — o PDFClown 0.2.0-beta não permite redimensionar a página depois
         // da composição.
-        private static float EstimarAltura(DanfeViewModel viewModel)
+        private static float EstimarAltura(DanfeViewModel viewModel, org.pdfclown.documents.contents.fonts.Font fonteTexto)
         {
             float altura = 100;                              // Divisão I — cabeçalho + folga
 
@@ -102,21 +103,15 @@ namespace DanfeSharp
             altura += 60;                                    // Divisão VII — identificação
 
             if (!string.IsNullOrWhiteSpace(viewModel.InformacoesAdicionaisFisco))
-                altura += AlturaTextoQuebrado(viewModel.InformacoesAdicionaisFisco); // Divisão VIII — infAdFisco
+                altura += BlocoMensagensT2.AlturaTexto(fonteTexto, viewModel.InformacoesAdicionaisFisco); // Divisão VIII — infAdFisco
 
             if (viewModel.CalculoImposto.ValorAproximadoTributos > 0)
                 altura += 10 + 10 * viewModel.CalculoImposto.LinhasTributosAproximados; // Divisão IX — Lei 12.741
 
             if (!string.IsNullOrWhiteSpace(viewModel.InformacoesComplementares))
-                altura += AlturaTextoQuebrado(viewModel.InformacoesComplementares);  // Divisão IX — infCpl
+                altura += BlocoMensagensT2.AlturaTexto(fonteTexto, viewModel.InformacoesComplementares);  // Divisão IX — infCpl
 
             return altura + 30;                              // folga final
-        }
-
-        // Espelha BlocoMensagensT2.MostrarTextoQuebrado: 10pt por linha de até MaxLength caracteres, mais folga.
-        private static float AlturaTextoQuebrado(string texto)
-        {
-            return 10 + 10 * (float)Math.Ceiling(texto.Length / (double)BlocoMensagensT2.MaxLength);
         }
 
         private void AdicionarMetadata()

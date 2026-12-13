@@ -67,6 +67,7 @@
     <Compile Include="DanfeCanceladaTests.cs" />
     <Compile Include="DanfeSimplificadoTipo2Tests.cs" />
     <Compile Include="DanfeSimplificadoTipo2Tests.Cancelada.cs" />
+    <Compile Include="DanfeSimplificadoTipo2Tests.TextoLongo.cs" />
     <Compile Include="DanfeSimplificadoEtiquetaTests.cs" />
     <Compile Include="FormaPagamentoTests.cs" />
     <Compile Include="LogoTests.cs" />
