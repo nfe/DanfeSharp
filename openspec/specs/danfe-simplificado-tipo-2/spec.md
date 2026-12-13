@@ -106,6 +106,30 @@ Em ambiente de homologação (`TipoAmbiente == 2`), o cupom SHALL exibir "EMITID
 - **WHEN** o PDF é gerado
 - **THEN** o PDF tem 1 página e não contém "EMITIDA EM CONTINGÊNCIA"
 
+### Requirement: Marca "DOCUMENTO CANCELADO" (nfe/DanfeSharp#68)
+
+Na NF-e cancelada (`IsCancelled` ou `CodigoStatusReposta = 101`, o mesmo critério do DANFE retrato e da etiqueta), o cupom SHALL imprimir "DOCUMENTO CANCELADO" numa faixa própria logo abaixo do cabeçalho, em **cada via**. A marca SHALL caber na largura útil do cupom (15 a 265 pt) e SHALL NOT cobrir nenhum outro texto. A altura estimada da página SHALL crescer a altura dessa faixa (30 pt). Sem nota cancelada, nada muda.
+
+#### Scenario: Cancelada pela flag
+
+- **GIVEN** `IsCancelled = true` e `CodigoStatusReposta = 100`
+- **THEN** o PDF contém "DOCUMENTO CANCELADO", abaixo do título e acima da tabela de produtos
+
+#### Scenario: Cancelada pelo cStat 101
+
+- **GIVEN** `IsCancelled = false` e `CodigoStatusReposta = 101`
+- **THEN** o PDF contém "DOCUMENTO CANCELADO"
+
+#### Scenario: Não cancelada
+
+- **GIVEN** `IsCancelled = false` e `CodigoStatusReposta = 100`
+- **THEN** o PDF não contém "DOCUMENTO CANCELADO" e a altura da página não muda
+
+#### Scenario: Duas vias
+
+- **GIVEN** nota cancelada em contingência pendente de autorização (2 vias)
+- **THEN** cada página contém a marca uma vez
+
 ### Requirement: Divisão IX — Mensagem do contribuinte
 
 O cupom SHALL imprimir `infCpl` quando presente e a demonstração dos tributos aproximados (Lei 12.741/2012) quando `CalculoImposto.ValorAproximadoTributos > 0`.

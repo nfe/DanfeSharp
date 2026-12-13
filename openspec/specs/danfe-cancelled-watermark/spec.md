@@ -80,6 +80,15 @@ O estilo visual SHALL seguir o padrão do `DesenharAvisoHomologacao` existente: 
 - **WHEN** o PDF é gerado e a marca é extraída visualmente
 - **THEN** o texto "DOCUMENTO CANCELADO" aparece com fonte regular grande (~48pt), cor cinza médio (RGB 0.35,0.35,0.35), centralizado na área principal da página, sem obscurecer dados estruturados (números, descrição de itens) — a cor cinza é leve o suficiente para o conteúdo continuar legível por trás
 
+### Requirement: Simplified layouts (nfe/DanfeSharp#68)
+
+Os leiautes simplificados SHALL usar o mesmo critério de detecção (`IsCancelled` ou `CodigoStatusReposta = 101`). Como não têm corpo livre para uma marca d'água sem cobrir dados, cada um define a posição na sua spec: a etiqueta (`danfe-simplificado-etiqueta`) imprime "DOCUMENTO / CANCELADO" na área abaixo dos campos, e o Tipo 2 (`danfe-simplificado-tipo-2`) imprime "DOCUMENTO CANCELADO" numa faixa própria abaixo do cabeçalho de cada via.
+
+#### Scenario: Tipo 2 cancelado
+
+- **GIVEN** um DANFE Simplificado Tipo 2 com `IsCancelled = true`
+- **THEN** cada via contém "DOCUMENTO CANCELADO"
+
 ### Requirement: Co-existence with homologação watermark
 
 Quando uma NF-e está **em homologação E cancelada** simultaneamente (cenário raro, válido em testes), AMBOS os avisos SHALL aparecer na mesma página — "SEM VALOR FISCAL / AMBIENTE DE HOMOLOGAÇÃO" (homologação) **e** "DOCUMENTO CANCELADO" (cancelada). A sobreposição é aceitável porque sinaliza claramente os dois estados, ambos relevantes para o receptor.
