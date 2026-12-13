@@ -17,7 +17,7 @@ namespace DanfeSharp.Test
     /// See openspec/specs/danfe-simplificado-tipo-2/spec.md
     /// </summary>
     [TestClass]
-    public class DanfeSimplificadoTipo2Tests
+    public partial class DanfeSimplificadoTipo2Tests
     {
         public readonly string OutputDirectory = Path.Combine("Output", "SimplificadoTipo2");
 

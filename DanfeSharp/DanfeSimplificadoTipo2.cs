@@ -74,6 +74,9 @@ namespace DanfeSharp
         {
             float altura = 100;                              // Divisão I — cabeçalho + folga
 
+            if (BlocoCancelamentoT2.EstaCancelada(viewModel))
+                altura += BlocoCancelamentoT2.Altura;        // Marca da nota cancelada (nfe/DanfeSharp#68)
+
             if (viewModel.PendenteAutorizacao)
                 altura += 60;                                // Divisão VIII — contingência, 2 locais
 
@@ -152,8 +155,11 @@ namespace DanfeSharp
             // Divisão I
             var cabecalho = new BlocoCabecalhoSimplificadoT2(ViewModel, EstiloPadrao, composer);
 
+            // NF-e cancelada — marca "DOCUMENTO CANCELADO" em cada via (nfe/DanfeSharp#68)
+            var cancelamento = new BlocoCancelamentoT2(ViewModel, EstiloPadrao, composer, cabecalho.Y_NFC);
+
             // Divisão VIII — contingência (1ª ocorrência, abaixo do cabeçalho)
-            var contingenciaTopo = new BlocoMensagemContingenciaT2(ViewModel, EstiloPadrao, composer, cabecalho.Y_NFC);
+            var contingenciaTopo = new BlocoMensagemContingenciaT2(ViewModel, EstiloPadrao, composer, cancelamento.Y_NFC);
 
             // Divisão VIII — homologação (bloco NFC reusado: condiciona por TipoAmbiente == 2)
             var informacaoFiscal = new BlocoInformacaoFiscal(ViewModel, EstiloPadrao, composer, contingenciaTopo.Y_NFC);
