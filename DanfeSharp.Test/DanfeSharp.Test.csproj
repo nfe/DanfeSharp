@@ -70,6 +70,7 @@
     <Compile Include="DanfeSimplificadoTipo2Tests.TextoLongo.cs" />
     <Compile Include="DanfeSimplificadoEtiquetaTests.cs" />
     <Compile Include="FormaPagamentoTests.cs" />
+    <Compile Include="GeracaoParalelaTests.cs" />
     <Compile Include="LogoTests.cs" />
     <Compile Include="LeitorPdfTeste.cs" />
     <Compile Include="LayoutPrimeiraFolhaTests.cs" />

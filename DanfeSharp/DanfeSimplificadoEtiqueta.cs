@@ -67,7 +67,7 @@ namespace DanfeSharp
             _creditos = creditos ?? "Impresso com DanfeSharp";
             _metadataCriador = metadataCriador ?? string.Format("{0} {1} - {2}", "DanfeSharp", System.Reflection.Assembly.GetExecutingAssembly().GetName().Version, "https://github.com/SilverCard/DanfeSharp");
 
-            File = new File();
+            File = FabricaPdf.CriarArquivo();
             PdfDocument = File.Document;
 
             var familia = StandardType1Font.FamilyEnum.Helvetica;

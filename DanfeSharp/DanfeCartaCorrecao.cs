@@ -42,7 +42,7 @@ namespace DanfeSharp
 
             ViewModel = viewModel ?? throw new ArgumentNullException(nameof(viewModel));
 
-            File = new File();
+            File = FabricaPdf.CriarArquivo();
             Blocos = new List<BlocoEventoBase>();
             PdfDocument = File.Document;
 
