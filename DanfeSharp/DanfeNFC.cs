@@ -36,7 +36,7 @@ namespace DanfeSharp
         {
             ViewModel = viewModel ?? throw new ArgumentNullException(nameof(viewModel));
 
-            File = new File();
+            File = FabricaPdf.CriarArquivo();
             PdfDocument = File.Document;
 
             const float Width = 280;

@@ -56,7 +56,7 @@ namespace DanfeSharp
             ViewModel = viewModel ?? throw new ArgumentNullException(nameof(viewModel));
 
             _Blocos = new List<BlocoBase>();
-            File = new File();
+            File = FabricaPdf.CriarArquivo();
             PdfDocument = File.Document;
 
             // De acordo com o item 7.7, a fonte deve ser Times New Roman ou Courier New.

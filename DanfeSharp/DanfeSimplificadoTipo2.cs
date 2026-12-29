@@ -47,7 +47,7 @@ namespace DanfeSharp
                 viewModel.EndConsulta = Extentions.UrlNFeConsulta(viewModel.TipoAmbiente);
             }
 
-            File = new File();
+            File = FabricaPdf.CriarArquivo();
             PdfDocument = File.Document;
 
             _creditos = creditos ?? "Impresso com DanfeSharp";
